@@ -1,0 +1,94 @@
+import type { EmploymentType, RawJob } from '@interngate/core';
+
+export type Rejection = 'not-india' | 'not-engineering' | 'too-senior' | 'too-much-experience';
+
+export type Verdict =
+  | { keep: true; employmentType: EmploymentType; minYears: number | null }
+  | { keep: false; reason: Rejection };
+
+/** Full-time roles that require this many years, or more, are left out. */
+const TOO_MANY_YEARS = 3;
+
+const INDIA =
+  /\b(india|bengaluru|bangalore|hyderabad|pune|mumbai|chennai|gurgaon|gurugram|noida|delhi|kolkata|ahmedabad|kochi|jaipur|coimbatore|indore|chandigarh|mohali|thiruvananthapuram|trivandrum|visakhapatnam|bhubaneswar|nagpur|vadodara|karnataka|telangana|maharashtra|tamil nadu|kerala|haryana|gujarat|uttar pradesh|andhra pradesh|west bengal|rajasthan)\b/i;
+const NOT_INDIA = /\bpakistan\b/i;
+
+const ENGINEERING =
+  /\b(engineer(ing)?|developer|programmer|sde|sdet|swe|mts|software|front[- ]?end|back[- ]?end|full[- ]?stack|devops|sre|data (scientist|science|analyst|analytics)|applied scientist|machine learning|ml|ai|deep learning|nlp|computer vision|qa|quality assurance|test automation|security (analyst|researcher)|cyber ?security|firmware|embedded|vlsi|asic|fpga|rtl|hardware|robotics|android|ios|database administrator|dba|cloud|infrastructure|network(ing)?|systems? administrator|technology|technical (intern|trainee))\b/i;
+const OTHER_WORK =
+  /\b(sales|marketing|recruit(er|ing|ment)|talent|hr|human resources|people|account (executive|manager|development)|business development|bdr|sdr|finance|financial|accountant|accounting|legal|counsel|paralegal|content|copywriter|writer|customer success|partnerships?|procurement|payroll|collections?|office|executive assistant|product manager|program manager|project manager|ux|designer|relationship|growth|category)\b/i;
+
+const SENIOR =
+  /\b(senior|sr|snr|staff|principal|lead|leader|manager|mgr|director|head|vp|vice president|architect|chief|distinguished|fellow|expert|iii|iv|v|(engineer|developer|sde|sdet|swe|sre)[ -]*[3-9])\b/i;
+const INTERN = /\b(intern|interns|internship|co-?op)\b/i;
+
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const NUMBER = `(\\d{1,2}(?:\\.\\d)?|${WORDS.join('|')})`;
+const YEARS = new RegExp(`\\b${NUMBER}\\s*(?:\\+|plus)?\\s*(?:(?:-|–|—|to)\\s*${NUMBER}\\s*\\+?\\s*)?(?:years?|yrs?)\\b`, 'gi');
+const TOPIC = /\bexperienced?\b|\bexp\b/i;
+/** Years that describe the company or a person's age, not a requirement. */
+const BACKGROUND = /\b(we have|we've|our|combin(es|ing)|(in|over) (just )?the (last|past)|years? old|of age)\b/i;
+const OPTIONAL = /\b(preferred|nice[- ]to[- ]have|good[- ]to[- ]have|bonus|a plus|desirable)\b/i;
+const OPTIONAL_BEFORE = /\b(preferably|ideally)\b/i;
+
+const toNumber = (text: string) => {
+  const word = WORDS.indexOf(text.toLowerCase());
+  return word === -1 ? Number(text) : word;
+};
+
+/**
+ * The fewest years of experience a posting requires, or null when it states none.
+ * Alternatives in one sentence ("4 years, or 2 with a master's") count as the easiest of them.
+ * Across sentences the highest wins, because each one is a separate requirement.
+ */
+export function requiredYears(text: string): number | null {
+  let required: number | null = null;
+  let optionalSection = false;
+
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    const isHeading = line.length < 60 && !/^\s*[*•·-]/.test(line) && line.search(YEARS) === -1;
+    if (isHeading) optionalSection = OPTIONAL.test(line);
+    if (optionalSection) continue;
+
+    for (const sentence of line.split(/(?<=[.!?])\s+/)) {
+      const stated: number[] = [];
+      for (const match of sentence.matchAll(YEARS)) {
+        const before = sentence.slice(0, match.index).split(/[;,(]/).at(-1)!;
+        const after = sentence.slice(match.index + match[0].length).split(/[;,()]/)[0]!;
+        const clause = before + match[0] + after;
+        if (BACKGROUND.test(clause) || OPTIONAL.test(clause) || OPTIONAL_BEFORE.test(before)) continue;
+
+        const isRequirement =
+          TOPIC.test(sentence) || /\+|plus|-|–|—|\bto\b/i.test(match[0]) || /\b(minimum|at least)\b/i.test(before);
+        const years = toNumber(match[1]!);
+        if (isRequirement && years <= 20) stated.push(years);
+      }
+      if (stated.length) required = Math.max(required ?? 0, Math.min(...stated));
+    }
+  }
+  return required;
+}
+
+/** The role itself is named first: "Software Engineer, Financial Insights" is engineering, not finance. */
+function isEngineering(title: string): boolean {
+  const role = title.split(/\s[-–|]\s|[,(|]/)[0]!;
+  return ENGINEERING.test(role) ? !OTHER_WORK.test(role) : ENGINEERING.test(title) && !OTHER_WORK.test(title);
+}
+
+export function judge(job: RawJob): Verdict {
+  const inIndia = job.countryCode === 'IN' || job.locations.some((l) => INDIA.test(l) && !NOT_INDIA.test(l));
+  if (!inIndia) return { keep: false, reason: 'not-india' };
+
+  // "Member of Technical Staff" is an ordinary engineer title, not a staff-level one.
+  const title = job.title.replace(/\s+/g, ' ').replace(/member,? (of )?(the )?technical staff/gi, 'MTS');
+  if (!isEngineering(title)) return { keep: false, reason: 'not-engineering' };
+  if (SENIOR.test(title)) return { keep: false, reason: 'too-senior' };
+
+  const minYears = requiredYears(`${title}\n${job.description}`);
+  if (INTERN.test(title) || INTERN.test(job.commitment ?? '')) {
+    return { keep: true, employmentType: 'internship', minYears };
+  }
+  if (minYears !== null && minYears >= TOO_MANY_YEARS) return { keep: false, reason: 'too-much-experience' };
+  return { keep: true, employmentType: 'fulltime', minYears };
+}
