@@ -1,0 +1,27 @@
+{
+  "name": "interngate",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @interngate/web",
+    "build": "npm run build -w @interngate/web",
+    "preview": "npm run preview -w @interngate/web",
+    "survey": "npm run survey -w @interngate/pipeline --",
+    "typecheck": "tsc --noEmit && npm run typecheck -w @interngate/web",
+    "test": "vitest run",
+    "verify": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
