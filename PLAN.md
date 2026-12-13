@@ -98,9 +98,12 @@ This is the biggest project risk, so settle it first.
 | 1 | Greenhouse, Lever, Ashby | Documented public job endpoints. Built. |
 | On hold | SmartRecruiters | Its robots.txt blocks our crawler. Needs permission. |
 | On hold | Workday | Largest direct source here. Its career-site JSON is undocumented and each employer differs. Check terms and robots.txt per site. |
-| 3 | Oracle Cloud, Keka | Valuable for India. Same checks apply. |
-| 4 | Large single employers (Amazon and similar) | One connector each. Add only when the volume justifies it. |
-| 5 | Employer submissions | Highest quality, but needs an audience first. |
+| 2 | Workable | Documented public job endpoint. Next to build. |
+| 3 | Zoho Recruit | Career pages, RSS feed and sitemap allowed by robots.txt. Check one employer's feed first. |
+| 4 | Keka | Career pages allowed by robots.txt, but no documentation found. |
+| Not used | Oracle Cloud, Darwinbox | See the rules check below. |
+| 5 | Large single employers (Amazon and similar) | One connector each. Add only when the volume justifies it. |
+| 6 | Employer submissions | Highest quality, but needs an audience first. |
 
 **Do not scrape LinkedIn.** Its terms prohibit it, and the product would depend on access that can be cut off at any time. The cost is a smaller board at launch.
 
@@ -141,6 +144,18 @@ To resume: get permission from Workday or from individual employers, then add th
 | Kept after the seniority and experience rules | **100, at 46 employers** |
 
 By source: Greenhouse 59, Lever 26, Ashby 15. Only 5 are internships. The employer half of the go/no-go check is met, but the role count is a third of the target. These hiring systems are mostly used by technology companies hiring experienced staff, so more of the same employers will not close the gap.
+
+**Rules check, 13 December 2026.** Only robots.txt files and official pages were read, no job data.
+
+| System | robots.txt | Official documentation and terms | Verdict |
+|---|---|---|---|
+| Workable | Allows the public job endpoint. Permits search and AI input, not AI training. | [Documents](https://workable.readme.io/reference/jobs-1) a public jobs endpoint with no key. No crawling clause found in its terms. | Build |
+| Zoho Recruit | Blocks everything except listed paths, which include `/jobs`, `/careers`, the RSS feed and the sitemap | No feed documentation found. No crawling clause in the India terms. Global terms not read. | Build after checking one feed |
+| Keka | Blocks everything except `/careers` | No documentation found; the help centre refused our reader. No crawling clause found in the terms. | Possible, but ask Keka first |
+| Oracle Cloud | Differs by employer: one had no file, one refused the request | [Says](https://docs.oracle.com/en/cloud/saas/human-resources/farws/api-recruiting-ce-job-requisitions.html) these endpoints are "only for Oracle internal use" | Do not use |
+| Darwinbox | Refused the request on the one career site tried | No public job documentation found | Do not use |
+
+Finding no clause is not the same as having permission. Recheck the terms before launch.
 
 ## 4. Proposed design
 
