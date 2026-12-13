@@ -41,4 +41,6 @@ test('keeps a value whose quote is in the posting and drops one that is not', ()
   const result = keepProven(details, 'Stipend:  ₹30,000\n per Month. Open to all students.');
   expect(result.pay).toEqual(details.pay);
   expect(result.graduationYears).toBeNull();
+  expect(result.skills).toEqual([]);
+  expect(keepProven(details, 'You know node.js well.').skills).toEqual(['Node.js']);
 });

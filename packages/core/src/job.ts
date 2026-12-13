@@ -64,7 +64,7 @@ export type JobDetails = z.infer<typeof jobDetails>;
 
 const squash = (text: string) => text.normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
 
-/** Drops every stated value whose quote is not actually in the posting. */
+/** Drops every stated value whose quote is not actually in the posting, and every skill it never names. */
 export function keepProven(details: JobDetails, posting: string): JobDetails {
   const source = squash(posting);
   const check = <T extends { quote: string } | null>(field: T): T | null =>
@@ -72,6 +72,7 @@ export function keepProven(details: JobDetails, posting: string): JobDetails {
 
   return {
     ...details,
+    skills: details.skills.filter((skill) => source.includes(squash(skill))),
     pay: check(details.pay),
     experienceYears: check(details.experienceYears),
     graduationYears: check(details.graduationYears),
