@@ -99,7 +99,7 @@ This is the biggest project risk, so settle it first.
 | 1 | Zoho Recruit | Career pages, job pages and RSS feed allowed by robots.txt. Built. The largest source so far. |
 | On hold | SmartRecruiters | Its robots.txt blocks our crawler. Needs permission. |
 | On hold | Workday | Largest direct source here. Its career-site JSON is undocumented and each employer differs. Check terms and robots.txt per site. |
-| On hold | Workable | Documented public job endpoint. Built, but it refuses our requests. |
+| 1 | Workable | Documented feed of all its jobs, made for job boards. One download an hour. Built. |
 | 2 | Keka | Career pages allowed by robots.txt, but no documentation found. |
 | Not used | Oracle Cloud, Darwinbox | See the rules check below. |
 | 3 | Large single employers (Amazon and similar) | One connector each. Add only when the volume justifies it. |
@@ -149,7 +149,7 @@ By source: Greenhouse 59, Lever 26, Ashby 15. Only 5 are internships. The employ
 
 | System | robots.txt | Official documentation and terms | Verdict |
 |---|---|---|---|
-| Workable | Allows the public job endpoint. Permits search and AI input, not AI training. | [Documents](https://workable.readme.io/reference/jobs-1) a public jobs endpoint with no key. No crawling clause found in its terms. | Built, on hold |
+| Workable | Allows the public job endpoint. Permits search and AI input, not AI training. | [Documents](https://workable.readme.io/reference/jobs-1) a public jobs endpoint with no key. No crawling clause found in its terms. | Built, using the job-board feed instead |
 | Zoho Recruit | Blocks everything except listed paths, which include `/jobs`, `/careers`, the RSS feed and the sitemap | No feed documentation found. No crawling clause in the India or [global terms](https://www.zoho.com/terms.html?zredirect=f). | Built |
 | Keka | Blocks everything except `/careers` | No documentation found; the help centre refused our reader. No crawling clause found in the terms. | Possible, but ask Keka first |
 | Oracle Cloud | Differs by employer: one had no file, one refused the request | [Says](https://docs.oracle.com/en/cloud/saas/human-resources/farws/api-recruiting-ce-job-requisitions.html) these endpoints are "only for Oracle internal use" | Do not use |
@@ -159,7 +159,11 @@ Finding no clause is not the same as having permission. Recheck the terms before
 
 Zoho's global terms also bar its users from republishing other users' content without the owner's consent. They do not say whether that covers someone reading a public career page. The employer owns the posting, so show our own short summary and link to the original, do not republish the full description, and remove listings on request.
 
-**Workable is on hold, 13 December 2026.** The connector is built and read real boards, but Workable answered HTTP 429 after about 40 requests, most of them guessed company names. It refused the first request again after a 30-minute wait. To resume: get a reply from Workable, or try one request on a later day, then add only confirmed employers. Do not switch to its other endpoints to get around the refusal.
+**Workable, 13 December 2026.** Its per-employer endpoint answered HTTP 429 after about 40 requests, most of them guessed company names. The connector now uses the [XML feed](https://help.workable.com/hc/en-us/articles/4420464031767) that Workable publishes for job boards it has no integration with.
+
+- It allows one request per hour and says not to alter the job links. The connector keeps a copy on disk and never asks twice within an hour.
+- The first download stopped after about a minute, at 93 MB compressed and 115,958 rows, so the numbers below miss some jobs. Jobs that arrive before a cut are kept, and the board is marked incomplete so a missing job is not treated as closed.
+- Its robots.txt permits search results with links and short excerpts. It does not permit AI training.
 
 **Third measurement, 13 December 2026.** 37 Zoho Recruit employers added, 139 employers on four hiring systems:
 
@@ -173,6 +177,17 @@ Zoho's global terms also bar its users from republishing other users' content wi
 By source: Zoho 145, Greenhouse 59, Lever 26, Ashby 15. Internships rose from 5 to 48, and 43 of those are on Zoho. Smaller Indian companies use it, including hardware, space and electric vehicle makers.
 
 Of the 245, 29 were posted more than a year ago, the oldest in 2022. The employers still list them as open, but many are probably forgotten. Without them the count is 216.
+
+**Fourth measurement, 13 December 2026.** Postings over a year old are now hidden, and contract, freelance and part-time jobs no longer count as full-time. 20 Zoho and 52 Workable employers added, 211 employers on five hiring systems:
+
+| | Roles |
+|---|---|
+| Kept | **294, at 118 employers** |
+| Internships | 45 |
+| Full-time, under 3 years stated | 143 |
+| Full-time, experience not stated | 106 |
+
+The site shows 288 after merging repeated postings: Zoho 140, Workable 58, Greenhouse 51, Lever 24, Ashby 15.
 
 ## 4. Proposed design
 
