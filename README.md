@@ -1,0 +1,46 @@
+# InternGate
+
+Engineering internships and entry-level jobs in India, filterable by graduation year and eligibility.
+[PLAN.md](PLAN.md) has the product plan, architecture and build stages.
+
+## Run it
+
+Needs Node 24 or newer.
+
+```
+npm install
+npm run dev
+```
+
+No accounts or keys are needed yet.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Site with live reload |
+| `npm run verify` | Type checks, tests and production build. CI runs this too. |
+| `npm run preview` | Serves the production build |
+| `npm run survey` | Reads every employer's live job board and reports how many roles qualify. Pauses a second between requests, so allow a few minutes. |
+| `npm run survey -- --cached` | Reports again on the last download, after a filter change |
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `apps/web` | Astro site on Cloudflare Workers |
+| `apps/pipeline` | Job board connectors, employer list and the filter that decides what is listed |
+| `packages/core` | Job schema and URL rules shared by every app |
+| `supabase/migrations` | Database schema |
+| `supabase/schema.test.ts` | Runs the migrations in an in-process Postgres and checks their rules |
+
+The survey writes its results to `apps/pipeline/out` (not committed). It does not write to the database yet.
+Set `CRAWLER_USER_AGENT` to the site name and a contact address before running it on a schedule.
+
+## Rules the code enforces
+
+- Pay, experience, degree, graduation year, CGPA and deadline are kept only with a quote found in the posting. Otherwise they are null and shown as "Not stated".
+- A job's URL never changes once it is stored.
+- Apply links must be `http` or `https`.
+- A full-time role that requires 3 or more years of experience is never listed. Years marked "preferred" do not count.
+- A board that cannot be read is an error, never an empty board, so an outage cannot close jobs.
+- Every table has row-level security, and browser keys can read nothing by default.
+- `robots.txt` blocks search engines until launch.
