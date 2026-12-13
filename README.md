@@ -21,6 +21,7 @@ No accounts or keys are needed yet.
 | `npm run preview` | Serves the production build |
 | `npm run survey` | Reads every employer's live job board and reports how many roles qualify. Pauses a second between requests, so allow a few minutes. |
 | `npm run survey -- --cached` | Reports again on the last download, after a filter change |
+| `npm run survey -- --ats lever` | Downloads one hiring system again and keeps the last download of the others |
 
 ## Layout
 
@@ -42,5 +43,6 @@ Set `CRAWLER_USER_AGENT` to the site name and a contact address before running i
 - Apply links must be `http` or `https`.
 - A full-time role that requires 3 or more years of experience is never listed. Years marked "preferred" do not count.
 - A board that cannot be read is an error, never an empty board, so an outage cannot close jobs.
+- When a hiring system answers "too many requests" without a short waiting time, the crawler sends it nothing more in that run.
 - Every table has row-level security, and browser keys can read nothing by default.
 - `robots.txt` blocks search engines until launch.

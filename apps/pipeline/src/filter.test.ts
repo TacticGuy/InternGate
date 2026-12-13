@@ -35,6 +35,7 @@ test.each([
   ['Our base grew 20X over the last two years', null],
   ['For everyone above 11 years old', null],
   ['No number here', null],
+  [`MS preferred with 8+ years experience ${'and more text '.repeat(70)}`, 8],
 ])('requiredYears(%j) is %j', (text, years) => {
   expect(requiredYears(text)).toBe(years);
 });

@@ -118,7 +118,16 @@ Crawler rules: identify ourselves in the user agent, obey robots.txt, send one r
 
 Of the 87, 5 are internships, 50 are full-time roles asking for under 3 years, and 32 are full-time roles that state no requirement.
 
-Greenhouse and Lever alone will not reach 300. They are mostly used by product companies hiring experienced staff. Workday moves ahead of Ashby and SmartRecruiters, because large employers with campus hiring use it. Internship numbers may also be seasonal, so measure again in January.
+Greenhouse and Lever alone will not reach 300. They are mostly used by product companies hiring experienced staff. Internship numbers may also be seasonal, so measure again in January.
+
+**Workday is on hold, 13 December 2026.** The connector is built and tested on saved responses, but has not completed a live run.
+
+- It reads only the sitemap and public job pages that each employer's robots.txt allows. It does not use Workday's undocumented job feed.
+- The first few requests worked. After a probe of about 100 employers, which was too fast, most sites answered HTTP 429 with no waiting time. Later attempts at one request every 6 seconds were refused on the first request.
+- [Another job board project](https://github.com/jobdeputy/jobdeputy/issues/503) reports the same refusals since 10 December, so our probe may not be the only cause. The cause is unknown.
+- Even when it works, the largest sitemaps we saw listed only about 100 jobs, so it finds new jobs over time rather than all open ones.
+
+To resume: get permission from Workday or from individual employers, then add those employers to `employers.ts`. Until then, SmartRecruiters and Ashby come next, because both document a public job API.
 
 ## 4. Proposed design
 
