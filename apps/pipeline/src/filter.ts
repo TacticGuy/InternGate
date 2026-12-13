@@ -1,7 +1,13 @@
 import type { EmploymentType, RawJob } from '@interngate/core';
 import type { Listing } from './connectors/connector.ts';
 
-export type Rejection = 'not-india' | 'not-engineering' | 'too-senior' | 'too-much-experience';
+export type Rejection =
+  | 'not-india'
+  | 'not-engineering'
+  | 'too-senior'
+  | 'too-much-experience'
+  | 'not-fulltime'
+  | 'too-old';
 
 export type Verdict =
   | { keep: true; employmentType: EmploymentType; minYears: number | null }
@@ -9,6 +15,9 @@ export type Verdict =
 
 /** Full-time roles that require this many years, or more, are left out. */
 const TOO_MANY_YEARS = 3;
+/** Employers forget to close postings. One this old is more likely to be dead than open. */
+const MAX_AGE_DAYS = 365;
+const DAY = 24 * 60 * 60 * 1000;
 
 const INDIA =
   /\b(india|ind|bengaluru|bangalore|hyderabad|pune|mumbai|chennai|gurgaon|gurugram|noida|delhi|kolkata|ahmedabad|kochi|jaipur|coimbatore|indore|chandigarh|mohali|thiruvananthapuram|trivandrum|visakhapatnam|bhubaneswar|nagpur|vadodara|karnataka|telangana|maharashtra|tamil nadu|kerala|haryana|gujarat|uttar pradesh|andhra pradesh|west bengal|rajasthan)\b/i;
@@ -21,6 +30,9 @@ const OTHER_WORK =
 
 const SENIOR =
   /\b(senior|sr|snr|staff|principal|lead|leader|manager|mgr|director|head|a?vp|vice president|architect|chief|distinguished|fellow|expert|iii|iv|(?<!&)v(?!&)|(engineer|developer|sde|sdet|swe|sre)[ -]*[3-9])\b/i;
+/** Workable's label. Used only when the posting states no years, because employers often leave it wrong. */
+const SENIOR_LABEL = /^Experience level: (mid-senior|director|executive)/i;
+const NOT_FULLTIME = /contract|freelance|part[- ]?time|temporary/i;
 const INTERN = /\b(intern|interns|internship|co-?op)\b/i;
 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -103,9 +115,10 @@ export function rejectListing({ title, locations, countryCode }: Listing): Rejec
   return null;
 }
 
-export function judge(job: RawJob): Verdict {
+export function judge(job: RawJob, now = Date.now()): Verdict {
   const reason = rejectListing(job);
   if (reason) return { keep: false, reason };
+  if (job.postedAt && now - Date.parse(job.postedAt) > MAX_AGE_DAYS * DAY) return { keep: false, reason: 'too-old' };
 
   const title = cleanTitle(job.title);
 
@@ -113,6 +126,9 @@ export function judge(job: RawJob): Verdict {
   if (INTERN.test(title) || INTERN.test(job.commitment ?? '')) {
     return { keep: true, employmentType: 'internship', minYears };
   }
+  const commitment = job.commitment ?? '';
+  if (NOT_FULLTIME.test(commitment) && !/full/i.test(commitment)) return { keep: false, reason: 'not-fulltime' };
+  if (minYears === null && SENIOR_LABEL.test(job.description)) return { keep: false, reason: 'too-senior' };
   if (minYears !== null && minYears >= TOO_MANY_YEARS) return { keep: false, reason: 'too-much-experience' };
   return { keep: true, employmentType: 'fulltime', minYears };
 }
