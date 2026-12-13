@@ -1,0 +1,290 @@
+# InternGate: re-engineering plan based on interndoor.com
+
+Observed on 13 December 2026, from public pages and the scripts those pages ship.
+
+Labels used below:
+- **Observed**: seen directly in a response, script or published page.
+- **Inferred**: the likely explanation, not confirmed.
+- **Unknown**: not visible from outside.
+
+## 1. Summary
+
+InternDoor is a job-data pipeline with a fast static site in front of it. The website is the easier half. The value comes from finding openings quickly, filtering out bad ones, turning messy postings into clean fields, and removing closed roles.
+
+So build in this order:
+
+1. Data pipeline
+2. Job board and SEO pages
+3. Accounts and application tracker
+4. AI resume tailor
+5. Interview practice
+6. Employer tools
+
+Stages 1 and 2 are a launchable product. For one developer, allow about 5 weeks to that launch and 14 to 16 weeks for everything planned here. These are estimates.
+
+**Rebuild the functionality, not the content.** InternDoor's terms prohibit bulk copying, bots and scrapers, and claim its design, summaries, questions and reports. Use your own sources, text, branding, visual design and code. Do not use their `jobs.json` as a data source.
+
+## 2. How the existing site works
+
+### 2.1 Architecture
+
+| Layer | What it uses | Status |
+|---|---|---|
+| Front end | Hand-written HTML, CSS and vanilla JavaScript; no framework found in the files read | Observed |
+| Page generation | Node publish step (`src/publish.js`, `src/pages.js`) that writes HTML and JSON | Observed in code comments |
+| Hosting | Cloudflare serves the site and runs server code; comments and headers still mention an earlier Vercel setup | Observed |
+| Accounts and database | Supabase: email, Google, GitHub, LinkedIn | Observed |
+| Resume files | Cloudflare R2 | Observed in code comments |
+| Counters, practice records, AI limits | Upstash | Observed in privacy policy |
+| Email | ZeptoMail for account mail, Buttondown for the daily digest | Observed in privacy policy |
+| Code runner | Isolated server on AWS | Observed in privacy policy |
+| Income | Google AdSense | Observed |
+| Scheduler, crawler code, AI prompts, database schema | Not exposed | Unknown |
+
+```
+sources -> fetch -> normalise -> filter -> AI enrich -> dedupe -> liveness check
+                                                                      |
+                                                     HTML pages + board.json
+                                                                      |
+                                                           Cloudflare -> browser
+                                                                          |
+                                                    /api/* and Supabase (accounts, AI)
+```
+
+### 2.2 The data
+
+The live feed held 2,187 roles at 647 companies: 240 internships and 1,947 full-time roles.
+
+| Finding | What it means for us |
+|---|---|
+| 1,952 rows (89%) have a LinkedIn source URL | This is their main discovery channel. How they collect it is unknown. We should not copy it (section 3). |
+| Only 414 rows have LinkedIn as the *apply* link | Most roles also exist on an employer or ATS site, so direct sourcing can reach many of them. |
+| Top apply hosts: Workday 251, Oracle Cloud 79, Amazon 55, Greenhouse 38, Keka 34 | This sets the connector order. |
+| Delay from posting to listing, LinkedIn rows: median 49 minutes, 90th percentile 7 hours | Two-hourly polling is a reasonable start. Half-hourly matches them. |
+| Only 16 rows state whether the role is paid | A reliable stipend filter would set us apart. |
+| About half the rows have no experience level | Show "Not stated". Never guess. |
+| About 210 rows repeat the same company and posting text | Duplicate grouping is essential. |
+
+### 2.3 Page inventory
+
+The sitemap lists about 3,170 URLs.
+
+| Route | Pages | Purpose |
+|---|---|---|
+| `/` | 1 | Board with filters, job list and detail pane |
+| `/jobs/*` | 2,173 | One page per role, with `JobPosting` structured data |
+| `/companies/*` | 650 | Company pages |
+| `/roles/*`, `/skills/*`, `/locations/*` | 163 | Search landing pages |
+| `/problems/*`, `/interview-questions/*` | 155 | Interview preparation |
+| `/insights/*`, `/videos/*` | 20 | Reports and lessons |
+| `/signin`, `/signup`, `/post-a-job`, `/leaderboard`, `/alerts` | - | Application pages |
+
+### 2.4 Techniques worth reusing
+
+- **One small board file.** The browser loads all roles once, then filters locally. The file was 403 KB compressed, against 1.16 MB for the full feed.
+- **Progressive loading.** Each role is on its own line, so the first cards appear before the download finishes.
+- **ETag checks.** An unchanged board costs almost nothing to re-request.
+- **Fingerprint grouping.** Roles merge only when company, title and a hash of the posting text all match. AI-written fields are not used, because they vary between runs.
+- **Free local ranking.** Resume-to-job matching runs in the browser; AI is used only for a shortlist.
+- **Tracker before signup.** Applications are saved in local storage, then synced if the user creates an account.
+- **Honest closed pages.** An expired role shows similar openings instead of a dead end.
+
+## 3. Where our jobs come from
+
+This is the biggest project risk, so settle it first.
+
+| Priority | Source | Notes |
+|---|---|---|
+| 1 | Greenhouse, Lever, Ashby, SmartRecruiters | Documented public job endpoints. Easiest start. |
+| 2 | Workday | Largest direct source here. Its career-site JSON is undocumented and each employer differs. Check terms and robots.txt per site. |
+| 3 | Oracle Cloud, Keka | Valuable for India. Same checks apply. |
+| 4 | Large single employers (Amazon and similar) | One connector each. Add only when the volume justifies it. |
+| 5 | Employer submissions | Highest quality, but needs an audience first. |
+
+**Do not scrape LinkedIn.** Its terms prohibit it, and the product would depend on access that can be cut off at any time. The cost is a smaller board at launch.
+
+Crawler rules: identify ourselves in the user agent, obey robots.txt, send one request at a time per site, back off on errors, never bypass a login or CAPTCHA, and remove listings when an employer asks.
+
+**Go/no-go check, end of week 2:** 100 verified employers and at least 300 live, relevant roles. If we miss it, add employers before building more features.
+
+**First measurement, 13 December 2026.** `npm run survey` read 78 employers on Greenhouse and Lever:
+
+| Step | Roles |
+|---|---|
+| All postings | 12,614 |
+| In India | 1,638 |
+| India engineering roles | 732 |
+| Kept after the seniority and experience rules | **87, at 36 employers** |
+
+Of the 87, 5 are internships, 50 are full-time roles asking for under 3 years, and 32 are full-time roles that state no requirement.
+
+Greenhouse and Lever alone will not reach 300. They are mostly used by product companies hiring experienced staff. Workday moves ahead of Ashby and SmartRecruiters, because large employers with campus hiring use it. Internship numbers may also be seasonal, so measure again in January.
+
+## 4. Proposed design
+
+| Part | Choice | Why |
+|---|---|---|
+| Language | TypeScript throughout | One set of types from crawler to interface |
+| Web | Astro, with Preact for interactive parts | Mostly content pages, so ship little JavaScript |
+| Hosting | Cloudflare Workers with edge caching | New roles appear without rebuilding thousands of pages |
+| Database and auth | Supabase Postgres, Mumbai region | SQL, sign-in and row-level security together |
+| Files | Cloudflare R2 | Board file, logos, private resumes |
+| Pipeline | Node job on GitHub Actions, every 2 hours at first | No server to run. Move to a small VPS for 30-minute runs; scheduled Actions can start late, and private repositories have a monthly minutes limit. |
+| AI | Claude Haiku 5.5 for extraction, Claude Sonnet 5.5 for resumes | Extraction is high volume; resume quality matters more |
+| Email | One provider for account mail and digests | Fewer moving parts |
+| Tests | Vitest and Playwright | Pipeline rules and user journeys |
+
+```
+interngate/
+  apps/web/            Astro site and /api routes
+  apps/pipeline/       connectors, enrichment, liveness, publish
+  packages/core/       job schema, slugs, filters, dedupe, matching
+  supabase/            migrations and schema tests
+```
+
+Slugs, filters and matching live in `packages/core`. InternDoor keeps separate copies of its slug logic, and its own comments warn that a mismatch produces broken links.
+
+### 4.1 Core tables
+
+| Table | Main fields |
+|---|---|
+| `companies` | name, slug, domain, logo, verified |
+| `sources` | company, ATS type, board token, robots status, last success, failure count |
+| `jobs` | source + external ID (unique), slug (permanent), title, type, city, work mode, apply URL, posted / first seen / last seen, status, fingerprint |
+| `job_details` | summary, duties, skills, degree, experience, pay, deadline, evidence quotes, model and prompt version |
+| `job_checks` | job, time, method, result |
+| `profiles`, `resumes`, `applications`, `tailored_resumes` | user-owned, protected by row-level security |
+| `ai_usage` | user, feature, day, count |
+| `questions`, `attempts`, `daily_challenges` | practice |
+| `employers`, `employer_members`, `hosted_jobs`, `candidates` | employer tools |
+
+### 4.2 Pipeline rules
+
+1. **Fetch.** One connector per ATS, all returning the same raw shape. Save the raw response.
+2. **Normalise.** Clean titles, map cities (Bangalore to Bengaluru), convert dates to UTC.
+3. **Filter with plain code first.** India only, engineering only, verified employers only. Reject senior titles and roles requiring 3 or more years. Record every rejection reason.
+4. **Enrich with AI.** Only new or changed postings. Require fixed JSON output and a supporting quote for pay, experience, degree and deadline. If the quote is not in the posting, store null.
+5. **Dedupe.** Group by company, title and text fingerprint. When unsure, keep both.
+6. **Check liveness.** Close a role when a successful fetch no longer lists it twice in a row, its deadline passes, or its page says closed. A failed fetch must never close jobs.
+7. **Publish.** Write `board.json`, clear changed pages from cache, update the sitemap. If the live count drops more than 30%, stop and alert.
+
+### 4.3 API
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /data/board.json` | Compact public board |
+| `POST /api/report` | Report a closed or wrong listing |
+| `POST /api/subscribe` | Email digest |
+| `POST /api/resume`, `DELETE /api/resume` | Private resume file |
+| `POST /api/ai/tailor`, `POST /api/ai/rank` | AI tools, with limits enforced on the server |
+| `POST /api/practice/start`, `POST /api/practice/submit` | Server-timed and server-marked |
+| `/api/employer/*` | Employer workspace |
+
+## 5. Build stages
+
+Each stage ends with something that can be tested.
+
+### Stage 0: Foundations (week 1)
+- Name decided: InternGate. It is close to "InternDoor", so check trademarks before buying a domain. Choose the domain, colours and typography.
+- Set up the repository, database, CI, preview deployments and error tracking.
+- **Done when:** a test page deploys automatically from the main branch.
+
+### Stage 1: Pipeline (weeks 1 to 3)
+- Build the job schema and the Greenhouse, Lever, Ashby and SmartRecruiters connectors, then Workday.
+- Build a hand-checked employer list, filters, enrichment, dedupe and liveness checks.
+- Hand-label 200 postings to measure accuracy.
+- **Done when:** the go/no-go check passes, at least 95% of listed roles are relevant, and no pay or experience value lacks a source quote.
+
+### Stage 2: Board and SEO, then launch (weeks 3 to 5)
+- Board: internship and full-time tabs, search, filters for company, city, mode and experience, sort, shareable URLs, detail pane, mobile layout.
+- Pages: job, company, role and city, with sitemap, canonical URLs and RSS.
+- Add `JobPosting` data to individual job pages only, and remove it when a role closes.
+- Create role and city pages only when they have at least 5 live roles, to avoid thin pages.
+- Add About, Privacy, Terms, Contact and removal-request pages, plus light and dark themes.
+- **Done when:** largest contentful paint is under 2.5 s on a mid-range phone, the main journeys pass on mobile and desktop, and keyboard navigation works.
+
+### Stage 3: Accounts, tracker and alerts (weeks 6 to 7)
+- Local tracker: saved, applied, online test, interview, offer, rejected, withdrawn.
+- Email and Google sign-in, sync, data export and account deletion.
+- Daily digest with confirmed opt-in and filters.
+- **Done when:** automated tests prove one user cannot read another's data, and deletion also removes stored files.
+
+### Stage 4: Resume tools (weeks 8 to 10)
+- Read PDFs in the browser and rank jobs locally with a skill-alias list (JS = JavaScript, K8s = Kubernetes).
+- Tailor a resume to a role, show every change, and export a PDF.
+- The AI may reorder and reword but never add experience. Any suggested skill needs the user's confirmation.
+- Treat resume and posting text as untrusted input to the model.
+- Enforce per-user and site-wide daily limits.
+- **Done when:** 30 test resumes produce no invented facts and cost per tailor is known.
+
+### Stage 5: Interview practice (weeks 11 to 13)
+- Write and review 300 original questions across DSA, DBMS, OS, networks, OOP and one language.
+- Topic rounds, a daily five, streaks and a leaderboard.
+- Leave out coding problems at first. Running user code safely is a separate project; use a hosted runner if demand appears.
+- **Done when:** answers are never sent to the browser before submission.
+
+### Stage 6: Employer tools (weeks 14 to 16, only with demand)
+- Start with a simple "post a job" form reviewed by hand.
+- Build the workspace (applicants, stages, notes, team) after about 20 employers have posted.
+- Make student visibility to employers opt-in.
+
+### Not planned
+Videos, AI avatars, referral rewards, ambassador programme, Instagram automation and other countries. None is needed to prove the product.
+
+## 6. Where InternGate can be better
+
+1. **Stipend clarity.** Filter by stated pay, and label the rest "Not stated".
+2. **Batch-year eligibility.** Let students filter by graduation year, degree and CGPA cut-off.
+3. **Direct sources.** Every listing traceable to the employer.
+4. **Personal alerts.** "Backend internships in Pune for 2027 graduates", not one general digest.
+
+Choose one as the headline. I recommend batch-year eligibility: students ask it first, and the feed I examined has academic criteria on only 126 of 2,187 roles.
+
+## 7. Security, privacy and legal
+
+- Row-level security on every user table. Service keys stay on the server.
+- Resumes in a private bucket, opened through short-lived links.
+- Server-side validation, rate limits and bot protection on public forms.
+- Escape all posting text; allow only `http` and `https` apply links.
+- Strict content security policy.
+- Collect only needed data, state retention periods, and provide deletion. Review against India's DPDP Act before accounts launch.
+- Write our own summaries and link to the original posting. Get legal advice on employer logos and reuse of posting text.
+
+## 8. Testing and monitoring
+
+| Area | Check |
+|---|---|
+| Connectors | Saved ATS responses, so a format change fails a test |
+| Filters and enrichment | The 200 labelled postings, rerun on every prompt change |
+| Slugs | An existing job URL never changes |
+| Access control | Cross-user read and write attempts must fail |
+| Journeys | Search, filter, open, apply, save, sign in, tailor |
+| Operations | Alert on stale data, failing sources, sudden count drops and AI spend |
+
+## 9. Main risks
+
+| Risk | Response |
+|---|---|
+| Too few jobs without LinkedIn | Go/no-go check in week 2; keep adding employers |
+| An ATS changes or blocks us | Independent connectors, alerts, no workarounds |
+| Wrong AI facts | Evidence quotes, nulls, labelled test set |
+| AI costs grow | Enrich each posting once, daily caps, local ranking first |
+| Little search traffic | Campus groups and alerts first; publish only useful pages |
+| Looks like a clone | Own brand, design, content and headline feature |
+
+## 10. First week
+
+1. Confirm the headline feature (the name is settled: InternGate).
+2. List 100 target employers and record the ATS each uses.
+3. Set up the repository, database and deployment.
+4. Define the job schema in `packages/core`.
+5. Build the Greenhouse and Lever connectors with saved fixtures.
+6. Count relevant India roles. That number tells us early whether the sourcing plan works.
+
+## Appendix: limits of this analysis
+
+- I examined the homepage, one example of most page types, nine script and style files, and the public job feeds. I did not sign in, submit forms, call private APIs or test security.
+- I did not examine signed-in screens, the employer workspace, coding problem pages, or every imported script.
+- Back-end details come from InternDoor's code comments and privacy policy, so they are its own statements, not independently verified.
+- The homepage tabs showed 2,013 roles while the feed held 2,187. Duplicate grouping probably explains most of this, but I did not confirm it.
+- Check current terms, limits and prices for each ATS and hosting service before relying on them.
