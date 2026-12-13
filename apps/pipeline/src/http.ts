@@ -34,6 +34,12 @@ export function resetPlatforms() {
 
 const platformOf = (url: string) => new URL(url).hostname.split('.').slice(-2).join('.');
 
+/** Waits longer between requests to this address's platform, when its robots.txt asks for that. */
+export function slowDown(url: string, ms: number) {
+  const platform = platformOf(url);
+  pause.byPlatform[platform] = Math.max(ms, pause.byPlatform[platform] ?? pause.defaultMs);
+}
+
 async function waitForTurn(platform: string) {
   const now = Date.now();
   const slot = Math.max(now, nextSlot.get(platform) ?? 0);
