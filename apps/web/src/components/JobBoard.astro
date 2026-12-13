@@ -1,5 +1,6 @@
 ---
 import type { SiteData, SiteListing } from '@interngate/core';
+import { day, experience, jobPath, place, typeName } from '../lib/format.ts';
 
 type Props = SiteData;
 
@@ -13,25 +14,17 @@ const cityCounts = Object.entries(Object.groupBy(listings.flatMap((job) => job.c
   .map(([name, jobs]) => ({ name, count: jobs!.length }))
   .sort((a, b) => b.count - a.count || byName(a.name, b.name));
 
-const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const isNew = (job: SiteListing) => job.postedAt !== null && Date.parse(checkedAt) - Date.parse(job.postedAt) < WEEK;
 
-const place = (job: SiteListing) => {
-  const named = job.cities.join(', ') || job.place || 'Place not stated';
-  return job.remote ? `Remote (${named})` : named;
-};
-const experience = ({ type, minYears }: SiteListing) => {
-  if (minYears === null) return type === 'internship' ? null : 'Experience not stated';
-  if (minYears === 0) return 'Freshers can apply';
-  return `${minYears}+ ${minYears === 1 ? 'year' : 'years'}`;
-};
+const experienceLabel = (job: SiteListing) =>
+  experience(job) ?? (job.type === 'internship' ? null : 'Experience not stated');
 ---
 <section class="intro">
   <h1>Engineering internships and first jobs in India</h1>
   <p>
     {listings.length} roles at {companies.length} employers, read from their own career
-    pages on {day.format(new Date(checkedAt))}. Every link goes to the employer.
+    pages on {day(checkedAt)}. You apply on the employer's own site.
   </p>
 </section>
 
@@ -81,17 +74,17 @@ const experience = ({ type, minYears }: SiteListing) => {
         data-remote={job.remote ? '1' : ''}
       >
         <div>
-          <h2><a href={job.url} target="_blank" rel="noopener noreferrer">{job.title}<span class="sr-only"> (opens the employer's page)</span></a></h2>
+          <h2><a href={jobPath(job)}>{job.title}</a></h2>
           <p class="company">{job.company}</p>
         </div>
         <p class="facts">
-          <span class:list={['type', job.type]}>{job.type === 'internship' ? 'Internship' : 'Full-time'}</span>
+          <span class:list={['type', job.type]}>{typeName(job)}</span>
           <span>{place(job)}</span>
-          {experience(job) && <span>{experience(job)}</span>}
+          {experienceLabel(job) && <span>{experienceLabel(job)}</span>}
         </p>
         <p class="date">
           {isNew(job) && <b>New</b>}
-          {job.postedAt ? <time datetime={job.postedAt}>{day.format(new Date(job.postedAt))}</time> : 'Date not stated'}
+          {job.postedAt ? <time datetime={job.postedAt}>{day(job.postedAt)}</time> : 'Date not stated'}
         </p>
       </li>
     ))
