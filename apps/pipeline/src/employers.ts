@@ -3,7 +3,7 @@ import type { connectors } from './connectors/index.ts';
 export interface Employer {
   name: string;
   ats: keyof typeof connectors;
-  /** The employer's ID in its careers page address, such as boards.greenhouse.io/<token>. For Workday: "acme.wd5/Careers". For Zoho: "acme.zohorecruit.in/Careers". For Workable: its name in the feed. */
+  /** The employer's ID in its careers page address, such as boards.greenhouse.io/<token>. For Workday: "acme.wd5/Careers". For Zoho: "acme.zohorecruit.in/Careers". For Workable: its name in the feed. For its own careers site: the sitemap, see careers-page.ts. */
   token: string;
 }
 
@@ -31,6 +31,7 @@ export const employers: Employer[] = [
   { name: 'AppsFlyer', ats: 'greenhouse', token: 'appsflyer' },
   { name: 'AppZen', ats: 'lever', token: 'appzen' },
   { name: 'AQR', ats: 'greenhouse', token: 'aqr' },
+  { name: 'Arm', ats: 'careers-page', token: 'careers.arm.com/sitemap.xml' },
   { name: 'Armory', ats: 'zoho', token: 'armoryshield.zohorecruit.in/Careers' },
   { name: 'Astrome Technologies', ats: 'workable', token: 'Astrome Technologies' },
   { name: 'Atlan', ats: 'ashby', token: 'atlan' },
@@ -88,6 +89,7 @@ export const employers: Employer[] = [
   { name: 'Fivetran', ats: 'greenhouse', token: 'fivetran' },
   { name: 'Fortanix', ats: 'workable', token: 'Fortanix' },
   { name: 'GalaxEye', ats: 'zoho', token: 'galaxeye-pranitgalaxeyespace.zohorecruit.in/Careers' },
+  { name: 'GE Vernova', ats: 'careers-page', token: 'careers.gevernova.com/sitemap-5242e6cd-en.xml#any-place' },
   { name: 'Genetec', ats: 'workable', token: 'Genetec' },
   { name: 'Giga', ats: 'ashby', token: 'gigaml' },
   { name: 'GitLab', ats: 'greenhouse', token: 'gitlab' },
@@ -193,6 +195,7 @@ export const employers: Employer[] = [
   { name: 'Staples India', ats: 'zoho', token: 'staples.zohorecruit.in/Careers' },
   { name: 'Stripe', ats: 'greenhouse', token: 'stripe' },
   { name: 'Sumo Logic', ats: 'greenhouse', token: 'sumologic' },
+  { name: 'Synopsys', ats: 'careers-page', token: 'careers.synopsys.com/sitemap.xml' },
   { name: 'Technoyantra', ats: 'zoho', token: 'technoyantra.zohorecruit.in/Careers' },
   { name: 'Teltonika', ats: 'workable', token: 'Teltonika' },
   { name: 'Temporal', ats: 'ashby', token: 'temporal' },
@@ -210,6 +213,7 @@ export const employers: Employer[] = [
   { name: 'Unison Group', ats: 'workable', token: 'Unison Group' },
   { name: 'Veeva Systems', ats: 'lever', token: 'veeva' },
   { name: 'Virallens', ats: 'workable', token: 'Virallens' },
+  { name: 'Wabtec', ats: 'careers-page', token: 'careers.wabtec.com/vacanciessitemap.xml' },
   { name: 'Wadhwani AI', ats: 'zoho', token: 'wadhwaniai.zohorecruit.in/Careers' },
   { name: 'WATI', ats: 'workable', token: 'WATI.io' },
   { name: 'Waymo', ats: 'greenhouse', token: 'waymo' },
