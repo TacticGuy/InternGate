@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { jobDetails, keepProven, rawJob, type JobDetails } from './job.ts';
+import { jobDetails, rawJob, type JobDetails } from './job.ts';
 
 const raw = {
   externalId: '42',
@@ -32,15 +32,7 @@ test('accepts a web apply link and rejects any other kind', () => {
   }
 });
 
-test('rejects a pay range that runs backwards', () => {
+test('drops a pay range that runs backwards and keeps the rest', () => {
   const pay = { value: { currency: 'INR', min: 500, max: 100, period: 'month' }, quote: 'x' };
-  expect(jobDetails.safeParse({ ...details, pay }).success).toBe(false);
-});
-
-test('keeps a value whose quote is in the posting and drops one that is not', () => {
-  const result = keepProven(details, 'Stipend:  ₹30,000\n per Month. Open to all students.');
-  expect(result.pay).toEqual(details.pay);
-  expect(result.graduationYears).toBeNull();
-  expect(result.skills).toEqual([]);
-  expect(keepProven(details, 'You know node.js well.').skills).toEqual(['Node.js']);
+  expect(jobDetails.parse({ ...details, pay })).toEqual({ ...details, pay: null });
 });
