@@ -6,7 +6,7 @@ export const webUrl = z.url({ protocol: /^https?$/ });
 export const employmentType = z.enum(['internship', 'fulltime']);
 export const workMode = z.enum(['onsite', 'hybrid', 'remote']);
 export const jobStatus = z.enum(['open', 'closed']);
-export const atsType = z.enum(['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'workday', 'workable', 'zoho']);
+export const atsType = z.enum(['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'workday', 'workable', 'zoho', 'careers-page']);
 
 /** What every connector returns: the posting as the employer wrote it, before filtering or AI. */
 export const rawJob = z.object({
@@ -23,9 +23,9 @@ export const rawJob = z.object({
   postedAt: z.iso.datetime({ offset: true }).nullable(),
 });
 
-/** A value read from a posting, with the words that prove it. */
+/** A value read from a posting, with the words that prove it. An impossible value is dropped, not the whole posting. */
 const stated = <T extends z.ZodType>(value: T) =>
-  z.object({ value, quote: z.string().trim().min(1) }).nullable();
+  z.object({ value, quote: z.string().trim().min(1) }).nullable().catch(null);
 
 const isOrdered = (r: { min: number; max: number | null }) => r.max === null || r.max >= r.min;
 
@@ -61,23 +61,3 @@ export type JobStatus = z.infer<typeof jobStatus>;
 export type AtsType = z.infer<typeof atsType>;
 export type RawJob = z.infer<typeof rawJob>;
 export type JobDetails = z.infer<typeof jobDetails>;
-
-const squash = (text: string) => text.normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
-
-/** Drops every stated value whose quote is not actually in the posting, and every skill it never names. */
-export function keepProven(details: JobDetails, posting: string): JobDetails {
-  const source = squash(posting);
-  const check = <T extends { quote: string } | null>(field: T): T | null =>
-    field && source.includes(squash(field.quote)) ? field : null;
-
-  return {
-    ...details,
-    skills: details.skills.filter((skill) => source.includes(squash(skill))),
-    pay: check(details.pay),
-    experienceYears: check(details.experienceYears),
-    graduationYears: check(details.graduationYears),
-    degrees: check(details.degrees),
-    minCgpa: check(details.minCgpa),
-    deadline: check(details.deadline),
-  };
-}

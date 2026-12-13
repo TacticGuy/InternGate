@@ -31,6 +31,7 @@ const job: SiteListing = {
 test.each([
   [{ currency: 'INR', min: 600000, max: 800000, period: 'year' }, '₹6,00,000 to ₹8,00,000 a year'],
   [{ currency: 'INR', min: 15000, max: null, period: 'month' }, '₹15,000 a month'],
+  [{ currency: 'INR', min: 0, max: 350000, period: 'year' }, 'Up to ₹3,50,000 a year'],
   [{ currency: 'INR', min: 0, max: 0, period: 'month' }, 'Unpaid'],
 ] as const)('writes pay as %s', (value, text) => {
   expect(pay(value)).toBe(text);

@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { citiesIn, jobSlug, type JobDetails, type RawJob, type SiteData, type SiteListing } from '@interngate/core';
+import { citiesIn, jobSlug, type RawJob, type SiteData, type SiteListing } from '@interngate/core';
 import type { Board } from './connectors/connector.ts';
-import { detailsKey } from './details.ts';
+import { savedReading, type SavedDetails } from './details.ts';
 import type { Employer } from './employers.ts';
 import { judge, TOO_MANY_YEARS } from './filter.ts';
 
@@ -12,8 +12,6 @@ const DETAILS = new URL('details.json', OUT);
 const SITE_DATA = new URL('../../web/src/data/jobs.json', import.meta.url);
 
 export type BoardResult = Employer & Board & { error?: string };
-/** What the AI read, by `detailsKey`. */
-export type SavedDetails = Record<string, JobDetails>;
 
 export const readBoards = async (): Promise<BoardResult[]> => JSON.parse(await readFile(BOARDS, 'utf8'));
 
@@ -49,7 +47,7 @@ export function pickListings(
       const verdict = judge(job);
       if (!verdict.keep) continue;
 
-      const read = details[detailsKey(job)] ?? null;
+      const read = savedReading(details, job);
       const type = verdict.employmentType;
       const minYears = verdict.minYears ?? read?.experienceYears?.value.min ?? null;
       if (type === 'fulltime' && minYears !== null && minYears >= TOO_MANY_YEARS) continue;

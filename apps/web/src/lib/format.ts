@@ -24,6 +24,7 @@ const PERIOD = { month: 'a month', year: 'a year', total: 'in total' };
 export const pay = ({ currency, min, max, period }: NonNullable<JobDetails['pay']>['value']) => {
   if (min === 0 && !max) return 'Unpaid';
   const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 0 });
+  if (min === 0 && max) return `Up to ${money.format(max)} ${PERIOD[period]}`;
   const amount = max === null || max === min ? money.format(min) : `${money.format(min)} to ${money.format(max)}`;
   return `${amount} ${PERIOD[period]}`;
 };
