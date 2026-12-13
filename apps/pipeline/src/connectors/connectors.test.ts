@@ -2,7 +2,6 @@ import { expect, test } from 'vitest';
 import { parseAshby } from './ashby.ts';
 import { parseGreenhouse } from './greenhouse.ts';
 import { parseLever } from './lever.ts';
-import { parseWorkable } from './workable.ts';
 
 // Field names and formats match live responses; the text is invented.
 const greenhouseJob = {
@@ -60,42 +59,6 @@ test('ashby: leaves out unlisted jobs without calling them unreadable', () => {
   expect(board.jobs).toHaveLength(1);
 });
 
-const workableJob = {
-  shortcode: '81B46579FE',
-  title: 'Machine Learning Intern',
-  employment_type: 'Internship',
-  telecommuting: false,
-  url: 'https://apply.workable.com/j/81B46579FE',
-  application_url: 'https://apply.workable.com/j/81B46579FE/apply',
-  published_on: '2026-11-20',
-  locations: [
-    { country: 'India', countryCode: 'IN', city: 'Pune', region: 'Maharashtra', hidden: false },
-    { country: 'France', countryCode: 'FR', city: 'Paris', region: '', hidden: true },
-  ],
-  description: '<p>Train models &amp; ship them.</p>',
-};
-
-test('workable: links the job page and leaves out hidden locations', () => {
-  const { jobs } = parseWorkable({ name: 'Acme', jobs: [workableJob] });
-  expect(jobs[0]).toMatchObject({
-    externalId: '81B46579FE',
-    locations: ['Pune, Maharashtra, India'],
-    countryCode: 'IN',
-    commitment: 'Internship',
-    workMode: null,
-    applyUrl: 'https://apply.workable.com/j/81B46579FE',
-    description: 'Train models & ship them.',
-    postedAt: '2026-11-20T00:00:00Z',
-  });
-});
-
-test('workable: rows with the same ID become one job with every location', () => {
-  const paris = { ...workableJob, locations: [{ country: 'France', countryCode: 'FR', city: 'Paris' }] };
-  const { jobs } = parseWorkable({ jobs: [paris, workableJob, workableJob] });
-  expect(jobs).toHaveLength(1);
-  expect(jobs[0]).toMatchObject({ locations: ['Paris, France', 'Pune, Maharashtra, India'], countryCode: 'IN' });
-});
-
 test('greenhouse: splits locations and turns doubly escaped HTML into text', () => {
   const { jobs, unreadable } = parseGreenhouse({ jobs: [greenhouseJob] });
   expect(unreadable).toBe(0);
@@ -132,5 +95,4 @@ test('an unexpected response is an error, not an empty board', () => {
   expect(() => parseGreenhouse({ error: 'x' })).toThrow();
   expect(() => parseLever({ ok: false })).toThrow();
   expect(() => parseAshby({ error: 'x' })).toThrow();
-  expect(() => parseWorkable('Not Found')).toThrow();
 });

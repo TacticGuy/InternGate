@@ -11,7 +11,7 @@ const MAX_WAIT_MS = 60_000;
  */
 export const pause = {
   defaultMs: 1_000, // Lever's robots.txt asks for one second.
-  byPlatform: { 'myworkdayjobs.com': 6_000, 'workable.com': 10_000, 'zohorecruit.in': 5_000, 'zohorecruit.com': 5_000 } as Record<string, number>,
+  byPlatform: { 'myworkdayjobs.com': 6_000, 'zohorecruit.in': 5_000, 'zohorecruit.com': 5_000 } as Record<string, number>,
   retryMs: 2_000,
 };
 
@@ -32,6 +32,8 @@ export function resetPlatforms() {
   refusedBy.clear();
 }
 
+const platformOf = (url: string) => new URL(url).hostname.split('.').slice(-2).join('.');
+
 async function waitForTurn(platform: string) {
   const now = Date.now();
   const slot = Math.max(now, nextSlot.get(platform) ?? 0);
@@ -45,7 +47,7 @@ async function waitForTurn(platform: string) {
  * short waiting time, nothing more is sent to it for the rest of the run.
  */
 export async function getText(url: string, accept = 'text/html'): Promise<string> {
-  const platform = new URL(url).hostname.split('.').slice(-2).join('.');
+  const platform = platformOf(url);
   for (let attempt = 1; ; attempt++) {
     await waitForTurn(platform);
     let failure: unknown;
@@ -81,4 +83,21 @@ export async function getText(url: string, accept = 'text/html'): Promise<string
 
 export async function getJson(url: string): Promise<unknown> {
   return JSON.parse(await getText(url, 'application/json'));
+}
+
+/**
+ * GETs a file too large to hold in memory, as text pieces. It is never retried: the one source that needs this
+ * allows a single request per hour.
+ */
+export async function getStream(url: string, accept: string, timeoutMs: number): Promise<AsyncIterable<string>> {
+  const platform = platformOf(url);
+  await waitForTurn(platform);
+  const res = await fetch(url, {
+    headers: { 'user-agent': USER_AGENT, accept },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (res.ok && res.body) return res.body.pipeThrough(new TextDecoderStream());
+  await res.body?.cancel();
+  if (res.status === 429) refusedBy.add(platform);
+  throw new HttpError(res.status, url, res.headers.get('retry-after'));
 }
