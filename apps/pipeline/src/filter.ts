@@ -29,7 +29,7 @@ const OTHER_WORK =
   /\b(sales|marketing|recruit(er|ing|ment)|talent|hr|human resources|people|account (executive|manager|development)|business development|bdr|sdr|finance|financial|accountant|accounting|legal|counsel|paralegal|content|copywriter|writer|customer success|partnerships?|procurement|payroll|collections?|office|executive assistant|product manager|program manager|project manager|ux|designer|relationship|growth|category|supply chain|technician|interviewer|market research)\b/i;
 
 const SENIOR =
-  /\b(senior|sr|snr|staff|principal|lead|leader|manager|mgr|director|head|a?vp|vice president|architect|chief|distinguished|fellow|expert|iii|iv|(?<!&)v(?!&)|(engineer|developer|sde|sdet|swe|sre)[ -]*[3-9])\b/i;
+  /\b(senior|sr|snr|staff|principal|lead|leader|manager|mgr|director|head|a?vp|vice president|architect|chief|distinguished|fellow|expert|iii|iv|consulting engineer|(?<!&)v(?!&)|(engineer|developer|sde|sdet|swe|sre)[ -]*[3-9])\b/i;
 /** Workable's label. Used only when the posting states no years, because employers often leave it wrong. */
 const SENIOR_LABEL = /^Experience level: (mid-senior|director|executive)/i;
 const NOT_FULLTIME = /contract|freelance|part[- ]?time|temporary/i;
@@ -37,10 +37,13 @@ const INTERN = /\b(intern|interns|internship|co-?op)\b/i;
 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const NUMBER = `(\\d{1,2}(?:\\.\\d)?|${WORDS.join('|')})`;
-const YEARS = new RegExp(`\\b${NUMBER}\\s*(?:\\+|plus)?\\s*(?:(?:-|–|—|to)\\s*${NUMBER}\\s*\\+?\\s*)?(?:years?|yrs?)\\b`, 'gi');
+const YEARS = new RegExp(`\\b${NUMBER}\\s*(?:\\(\\d{1,2}\\)\\s*)?(?:\\+|plus|or more)?\\s*(?:(?:-|–|—|to)\\s*${NUMBER}\\s*\\+?\\s*)?(?:years?|yrs?)\\b`, 'gi');
 const TOPIC = /\bexperienced?\b|\bexp\b/i;
+/** "BE with 3 years in substation testing". */
+const DEGREE_WITH = /\b(b\.?e|b\.?tech|m\.?e|m\.?tech|degree|diploma)\b[^.]{0,30}\bwith\s*$/i;
 /** Years that describe the company or a person's age, not a requirement. */
-const BACKGROUND = /\b(we have|we've|our|combin(es|ing)|(in|over) (just )?the (last|past)|years? old|of age)\b/i;
+const BACKGROUND_BEFORE = /\b(we have|we've|our|combin(es|ing))\b/i;
+const BACKGROUND = /\b((in|over) (just )?the (last|past)|years? old|of age)\b/i;
 const OPTIONAL = /\b(preferred|nice[- ]to[- ]have|good[- ]to[- ]have|bonus|a plus|desirable)\b/i;
 const OPTIONAL_BEFORE = /\b(preferably|ideally)\b/i;
 
@@ -65,7 +68,8 @@ export function requiredYears(text: string): number | null {
   const inYears = text.replace(/\b(?:\d{1,2}\s*months?\s*(?:-|–|to)|up to)\s*(?=\d{1,2}\s*(?:years?|yrs?)\b)/gi, '0-');
   for (const line of inYears.split('\n')) {
     if (!line.trim()) continue;
-    const isHeading = line.length < 60 && !/^\s*[*•·-]/.test(line) && line.search(YEARS) === -1;
+    // "(A master's degree is a plus.)" is a remark on the line above it, not a heading.
+    const isHeading = line.length < 60 && !/^\s*[*•·(-]/.test(line) && line.search(YEARS) === -1;
     if (isHeading) optionalSection = OPTIONAL.test(line);
     if (optionalSection) continue;
     // Some sources lose all line breaks. "Preferred" could then belong to any neighbouring item, so it is
@@ -79,11 +83,11 @@ export function requiredYears(text: string): number | null {
         const before = sentence.slice(0, match.index).split(/[;,(]/).at(-1)!;
         const after = sentence.slice(match.index + match[0].length).split(/[;,()]/)[0]!;
         const clause = before + match[0] + after;
-        if (BACKGROUND.test(clause)) continue;
+        if (BACKGROUND.test(clause) || BACKGROUND_BEFORE.test(before)) continue;
         if (!layoutLost && (OPTIONAL.test(clause) || OPTIONAL_BEFORE.test(before))) continue;
 
         const isRequirement =
-          TOPIC.test(sentence) || /\+|plus|-|–|—|\bto\b/i.test(match[0]) || /\b(minimum|at least)\b/i.test(before);
+          TOPIC.test(sentence) || /\+|plus|more|-|–|—|\bto\b/i.test(match[0]) || DEGREE_WITH.test(before) || /\b(minimum|at least)\b/i.test(before);
         const years = toNumber(match[1]!);
         if (!isRequirement || years > 20) continue;
         const isAlternative = stated.length > 0 && ALTERNATIVE.test(sentence.slice(end, match.index));
