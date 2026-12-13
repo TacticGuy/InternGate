@@ -9,9 +9,11 @@ Needs Node 24 or newer.
 
 ```
 npm install
+npm run survey
 npm run dev
 ```
 
+The survey fills the site with live listings. It takes about 30 minutes, and the site works without it but shows no roles.
 No accounts or keys are needed yet.
 
 | Command | What it does |
@@ -19,7 +21,7 @@ No accounts or keys are needed yet.
 | `npm run dev` | Site with live reload |
 | `npm run verify` | Type checks, tests and production build. CI runs this too. |
 | `npm run preview` | Serves the production build |
-| `npm run survey` | Reads every employer's live job board and reports how many roles qualify. Pauses 1 to 5 seconds between requests, so allow about 20 minutes. |
+| `npm run survey` | Reads every employer's live job board, reports how many roles qualify and gives them to the local site. Pauses 1 to 5 seconds between requests, so allow about 30 minutes. |
 | `npm run survey -- --cached` | Reports again on the last download, after a filter change |
 | `npm run survey -- --ats lever` | Downloads one hiring system again and keeps the last download of the others |
 
@@ -33,7 +35,7 @@ No accounts or keys are needed yet.
 | `supabase/migrations` | Database schema |
 | `supabase/schema.test.ts` | Runs the migrations in an in-process Postgres and checks their rules |
 
-The survey writes its results to `apps/pipeline/out` (not committed). It does not write to the database yet.
+The survey writes its results to `apps/pipeline/out` and the site's listings to `apps/web/src/data/jobs.json` (neither is committed). It does not write to the database yet.
 Set `CRAWLER_USER_AGENT` to the site name and a contact address before running it on a schedule.
 
 ## Rules the code enforces
@@ -42,6 +44,8 @@ Set `CRAWLER_USER_AGENT` to the site name and a contact address before running i
 - A job's URL never changes once it is stored.
 - Apply links must be `http` or `https`.
 - A full-time role that requires 3 or more years of experience is never listed. Years marked "preferred" do not count.
+- A posting more than a year old is never listed.
+- Workable's feed is downloaded at most once an hour.
 - A board that cannot be read is an error, never an empty board, so an outage cannot close jobs.
 - When a hiring system answers "too many requests" without a short waiting time, the crawler sends it nothing more in that run.
 - Every table has row-level security, and browser keys can read nothing by default.
