@@ -16,19 +16,21 @@ npm run dev
 The survey fills the site with live listings. It takes about 30 minutes, and the site works without it but shows no roles.
 No accounts or keys are needed for that.
 
-Role pages also show a summary, skills, pay and eligibility once Claude has read the posting. That step costs money:
-copy `.env.example` to `.env`, add an `ANTHROPIC_API_KEY`, then try a few first with `npm run enrich -- --limit 5`.
+Role pages also show a summary, skills, pay and eligibility once an AI model has read the posting.
+A free model does this on your own computer: install [Ollama](https://ollama.com), run `ollama pull qwen3:8b` (5 GB) once,
+then try a few first with `npm run enrich -- --limit 5`.
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Site with live reload |
 | `npm run verify` | Type checks, tests and production build. CI runs this too. |
 | `npm run preview` | Serves the production build |
-| `npm run survey` | Reads every employer's live job board, reports how many roles qualify and gives them to the local site. Pauses 1 to 5 seconds between requests, so allow about 30 minutes. |
+| `npm run survey` | Reads every employer's live job board, reports how many roles qualify and gives them to the local site. Pauses 1 to 5 seconds between requests, so allow about 30 minutes. Pages on employers' own careers sites are kept for two weeks, so later runs open only new ones. |
 | `npm run survey -- --cached` | Reports again on the last download, after a filter change |
 | `npm run survey -- --ats lever` | Downloads one hiring system again and keeps the last download of the others |
-| `npm run enrich` | Has Claude read each listed posting that is new or changed, and adds the results to the local site. Costs money. |
-| `npm run enrich -- --dry-run` | Counts what would be read, at no cost |
+| `npm run enrich` | Has the local model read each listed posting that is new or changed, and adds the results to the local site. Saves after each posting, so it can be stopped and run again. |
+| `npm run enrich -- --with claude` | Uses Claude instead. Costs money and needs `ANTHROPIC_API_KEY` in `.env`. |
+| `npm run enrich -- --dry-run` | Counts what would be read |
 
 ## Layout
 
@@ -46,13 +48,14 @@ Set `CRAWLER_USER_AGENT` to the site name and a contact address before running i
 ## Rules the code enforces
 
 - Pay, experience, degree, graduation year, CGPA and deadline are kept only with a quote found in the posting. Otherwise they are null and shown as "Not stated". A skill is kept only if the posting names it.
-- A posting Claude has not read yet says so. It never shows "Not stated" for pay or eligibility.
+- A role page says so when its posting has not been read yet. It never shows "Not stated" for pay or eligibility.
 - A role whose stated deadline has passed is not listed.
 - A posting is read again only when its text, the prompt or the model changes.
 - A job's URL never changes once it is stored.
 - Apply links must be `http` or `https`.
 - A full-time role that requires 3 or more years of experience is never listed. Years marked "preferred" do not count.
 - A posting more than a year old is never listed.
+- On an employer's own careers site, robots.txt is checked for every page, and the first refusal ends the run for that site.
 - Workable's feed is downloaded at most once an hour.
 - A board that cannot be read is an error, never an empty board, so an outage cannot close jobs.
 - When a hiring system answers "too many requests" without a short waiting time, the crawler sends it nothing more in that run.

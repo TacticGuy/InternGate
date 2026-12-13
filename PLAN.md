@@ -100,6 +100,7 @@ This is the biggest project risk, so settle it first.
 | On hold | SmartRecruiters | Its robots.txt blocks our crawler. Needs permission. |
 | On hold | Workday | Largest direct source here. Its career-site JSON is undocumented and each employer differs. Check terms and robots.txt per site. |
 | 1 | Workable | Documented feed of all its jobs, made for job boards. One download an hour. Built. |
+| 1 | Employers' own careers sites | One connector reads the job data each page carries for search engines. Check each employer's terms first. Built. |
 | 2 | Keka | Career pages allowed by robots.txt, but no documentation found. |
 | Not used | Oracle Cloud, Darwinbox | See the rules check below. |
 | 3 | Large single employers (Amazon and similar) | One connector each. Add only when the volume justifies it. |
@@ -189,6 +190,32 @@ Of the 245, 29 were posted more than a year ago, the oldest in 2022. The employe
 
 The site shows 288 after merging repeated postings: Zoho 140, Workable 58, Greenhouse 51, Lever 24, Ashby 15.
 
+**Employers' own careers sites, 14 December 2026.** One connector reads any site whose sitemap lists its job pages and whose pages carry schema.org `JobPosting` data. It obeys robots.txt for every page, opens only links with a suitable title and place, opens each page once a fortnight at most, and stops at the first refusal.
+
+| Employer | Verdict |
+|---|---|
+| Arm, GE Vernova, Synopsys, Wabtec | Added. No clause against automated access found. Synopsys publishes no general terms of use that we could find. |
+| ABB, BlackRock, Boeing, Cisco, Citi, Expedia, Intuit, L3Harris, Micron, Moody's, MSCI, NetApp, UnitedHealth | Do not use. Their terms restrict robots, crawling or scraping. |
+| Barclays | Do not use. Its terms forbid reproducing any data from the site without consent. |
+| Eaton, Ericsson, Lam Research, Qualcomm | Ask first. They use Eightfold, whose terms for its own job exchange bar robots. It is unclear whether those cover employers' sites. Qualcomm alone has about 80 links that look suitable. |
+| Cognizant, Danfoss, SAP, ServiceNow, Thales, Volvo, Wipro | Do not use. They refused our requests. |
+| Webkul | Not added. Its pages say every role closed on 30 November 2026. |
+
+Arm's and Wabtec's terms also bar reproducing site content without permission. The same rule applies as for Zoho: show facts and our own summary, link to the original, and never republish the description.
+
+About 120 Indian companies' sites were tried. Most list no jobs in their sitemap or carry no job data, so smaller Indian employers are still better reached through Zoho Recruit and Workable.
+
+**Fifth measurement, 14 December 2026.** Those 4 employers added, 215 in all. The filter now also understands "5 or more years", "five (5) years" and "BE with 3 years", and treats "Consulting Engineer" as senior:
+
+| | Roles |
+|---|---|
+| Kept | **362, at 122 employers** |
+| Internships | 46 |
+| Full-time, under 3 years stated | 180 |
+| Full-time, experience not stated | 136 |
+
+The site shows 342 after merging repeated postings: Zoho 140, Workable 56, own careers sites 56, Greenhouse 51, Lever 24, Ashby 15. Of those 56, 25 state no years, and some of these ask for real experience in words only. The new sites added one internship.
+
 ## 4. Proposed design
 
 | Part | Choice | Why |
@@ -199,7 +226,7 @@ The site shows 288 after merging repeated postings: Zoho 140, Workable 58, Green
 | Database and auth | Supabase Postgres, Mumbai region | SQL, sign-in and row-level security together |
 | Files | Cloudflare R2 | Board file, logos, private resumes |
 | Pipeline | Node job on GitHub Actions, every 2 hours at first | No server to run. Move to a small VPS for 30-minute runs; scheduled Actions can start late, and private repositories have a monthly minutes limit. |
-| AI | Claude Haiku 5.5 for extraction, Claude Sonnet 5.5 for resumes | Extraction is high volume; resume quality matters more |
+| AI | Qwen3 8B on our own computer for extraction, because there is no Claude key yet (Claude Haiku 5.5 is the paid alternative), Claude Sonnet 5.5 for resumes | Extraction is high volume; resume quality matters more |
 | Email | One provider for account mail and digests | Fewer moving parts |
 | Tests | Vitest and Playwright | Pipeline rules and user journeys |
 
@@ -267,7 +294,7 @@ Each stage ends with something that can be tested.
 ### Stage 2: Board and SEO, then launch (weeks 3 to 5)
 - Board: internship and full-time tabs, search, filters for company, city, mode and experience, sort, shareable URLs, detail pane, mobile layout.
 - Pages: job, company, role and city, with sitemap, canonical URLs and RSS.
-- Add `JobPosting` data to individual job pages only, and remove it when a role closes. Built; it appears only on roles Claude has read. Google asks for the full job description there and we publish only a summary, so check its policy before launch.
+- Add `JobPosting` data to individual job pages only, and remove it when a role closes. Built; it appears only on roles whose posting has been read. Google asks for the full job description there and we publish only a summary, so check its policy before launch.
 - A closed role's page currently disappears. Before launch, keep its address and show that the role has closed.
 - Create role and city pages only when they have at least 5 live roles, to avoid thin pages.
 - Add About, Privacy, Terms, Contact and removal-request pages, plus light and dark themes.
