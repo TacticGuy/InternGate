@@ -14,6 +14,7 @@
     "build": "npm run build -w @interngate/web",
     "preview": "npm run preview -w @interngate/web",
     "survey": "npm run survey -w @interngate/pipeline --",
+    "enrich": "npm run enrich -w @interngate/pipeline --",
     "typecheck": "tsc --noEmit && npm run typecheck -w @interngate/web",
     "test": "vitest run",
     "verify": "npm run typecheck && npm test && npm run build"

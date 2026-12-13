@@ -14,7 +14,7 @@ export type Verdict =
   | { keep: false; reason: Rejection };
 
 /** Full-time roles that require this many years, or more, are left out. */
-const TOO_MANY_YEARS = 3;
+export const TOO_MANY_YEARS = 3;
 /** Employers forget to close postings. One this old is more likely to be dead than open. */
 const MAX_AGE_DAYS = 365;
 const DAY = 24 * 60 * 60 * 1000;

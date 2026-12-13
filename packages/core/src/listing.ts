@@ -1,7 +1,9 @@
-import type { AtsType, EmploymentType } from './job.ts';
+import type { AtsType, EmploymentType, JobDetails } from './job.ts';
 
 /** One role as the site shows it. Null means the posting does not say. */
 export interface SiteListing {
+  /** The last part of the role's own address: /jobs/<slug>/ */
+  slug: string;
   company: string;
   title: string;
   type: EmploymentType;
@@ -13,6 +15,8 @@ export interface SiteListing {
   postedAt: string | null;
   url: string;
   source: AtsType;
+  /** What the AI step read from the posting, or null when it has not read this one yet. */
+  details: JobDetails | null;
 }
 
 export interface SiteData {

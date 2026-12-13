@@ -4,12 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "survey": "node src/survey.ts"
+    "survey": "node src/survey.ts",
+    "enrich": "node --env-file-if-exists=../../.env src/enrich.ts"
   },
   "devDependencies": {
     "@types/html-to-text": "^9.0.4"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@interngate/core": "0.0.0",
     "html-to-text": "^10.0.1",
     "htmlparser2": "^10.1.0",
