@@ -32,6 +32,9 @@ const BACKGROUND = /\b(we have|we've|our|combin(es|ing)|(in|over) (just )?the (l
 const OPTIONAL = /\b(preferred|nice[- ]to[- ]have|good[- ]to[- ]have|bonus|a plus|desirable)\b/i;
 const OPTIONAL_BEFORE = /\b(preferably|ideally)\b/i;
 
+/** Text between two numbers that makes the second an alternative: "4 years, or 2 years with a master's". */
+const ALTERNATIVE = /\bor\b[^,;]{0,30}$|\b(master'?s?|master’s|m\.?s|m\.?tech|ph\.?d|doctorate)\b/i;
+
 const toNumber = (text: string) => {
   const word = WORDS.indexOf(text.toLowerCase());
   return word === -1 ? Number(text) : word;
@@ -39,8 +42,8 @@ const toNumber = (text: string) => {
 
 /**
  * The fewest years of experience a posting requires, or null when it states none.
- * Alternatives in one sentence ("4 years, or 2 with a master's") count as the easiest of them.
- * Across sentences the highest wins, because each one is a separate requirement.
+ * Alternatives ("4 years, or 2 years with a master's") count as the easiest of them.
+ * Otherwise the highest wins, because each number is a separate requirement.
  */
 export function requiredYears(text: string): number | null {
   let required: number | null = null;
@@ -57,6 +60,7 @@ export function requiredYears(text: string): number | null {
 
     for (const sentence of line.split(/(?<=[.!?])\s+/)) {
       const stated: number[] = [];
+      let end = 0;
       for (const match of sentence.matchAll(YEARS)) {
         const before = sentence.slice(0, match.index).split(/[;,(]/).at(-1)!;
         const after = sentence.slice(match.index + match[0].length).split(/[;,()]/)[0]!;
@@ -67,9 +71,12 @@ export function requiredYears(text: string): number | null {
         const isRequirement =
           TOPIC.test(sentence) || /\+|plus|-|–|—|\bto\b/i.test(match[0]) || /\b(minimum|at least)\b/i.test(before);
         const years = toNumber(match[1]!);
-        if (isRequirement && years <= 20) stated.push(years);
+        if (!isRequirement || years > 20) continue;
+        const isAlternative = stated.length > 0 && ALTERNATIVE.test(sentence.slice(end, match.index));
+        stated.push(isAlternative ? Math.min(stated.pop()!, years) : years);
+        end = match.index + match[0].length;
       }
-      if (stated.length) required = Math.max(required ?? 0, Math.min(...stated));
+      if (stated.length) required = Math.max(required ?? 0, ...stated);
     }
   }
   return required;
