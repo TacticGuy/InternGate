@@ -11,6 +11,7 @@ import { htmlToText, readPostings, type Board, type Connector } from './connecto
 const FEED = 'https://www.workable.com/boards/workable.xml';
 const COPY = new URL('../../out/workable-feed.json', import.meta.url);
 const ONE_HOUR = 60 * 60 * 1000;
+const ONE_WEEK = 7 * 24 * ONE_HOUR;
 
 const feedJob = z.object({
   title: z.string(),
@@ -26,7 +27,8 @@ const feedJob = z.object({
   jobtype: z.string(),
   experience: z.string(),
 });
-type FeedJob = z.infer<typeof feedJob>;
+/** `seenAt` is when a download last contained the job. */
+type FeedJob = z.infer<typeof feedJob> & { seenAt?: number };
 interface Feed {
   jobs: FeedJob[];
   /** False when the download stopped early. The jobs that arrived are still good. */
@@ -43,10 +45,26 @@ async function loadFeed(): Promise<Feed> {
   if (saved && Date.now() - saved.requestedAt < ONE_HOUR) return saved;
 
   const requestedAt = Date.now();
-  const fresh = await readFeed(await getStream(FEED, 'application/xml', 15 * 60_000));
+  const download = await readFeed(await getStream(FEED, 'application/xml', 15 * 60_000));
+  for (const job of download.jobs) job.seenAt = requestedAt;
+  const fresh = keepUnreached(download, saved?.jobs ?? [], requestedAt);
   await mkdir(new URL('.', COPY), { recursive: true });
   await writeFile(COPY, JSON.stringify({ requestedAt, ...fresh }));
   return fresh;
+}
+
+/**
+ * The feed runs from oldest to newest, and Workable cuts a download off after about a minute. So a download that
+ * stops early says nothing about newer jobs, and those from the last copy are kept for up to a week. Older jobs
+ * that are gone from it have closed.
+ */
+export function keepUnreached(download: Feed, saved: FeedJob[], now: number): Feed {
+  if (download.complete) return download;
+  // A few rows are out of order, so the middle of the last dates is used, not the latest one.
+  const lastDates = download.jobs.slice(-21).map((job) => Date.parse(job.date)).sort((a, b) => a - b);
+  const reached = lastDates[Math.floor(lastDates.length / 2)] ?? 0;
+  const unreached = saved.filter((job) => Date.parse(job.date) > reached && now - (job.seenAt ?? 0) < ONE_WEEK);
+  return { ...download, jobs: [...download.jobs, ...unreached] };
 }
 
 /** Keeps only India jobs. The whole feed is over 500 MB of text, so it is never held in memory at once. */
@@ -88,7 +106,7 @@ export function parseWorkable(company: string, { jobs, complete }: Feed): Board 
     return {
       externalId: job.referencenumber,
       title: job.title,
-      locations: cities.map((row) => [row.city, row.state, 'India'].filter(Boolean).join(', ')),
+      locations: [...new Set(cities.map((row) => [row.city, row.state, 'India'].filter(Boolean).join(', ')))],
       countryCode: 'IN',
       commitment: job.jobtype || null,
       // False only means "not fully remote": the job could be on site or hybrid.

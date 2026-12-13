@@ -93,7 +93,8 @@ export async function getStream(url: string, accept: string, timeoutMs: number):
   const platform = platformOf(url);
   await waitForTurn(platform);
   const res = await fetch(url, {
-    headers: { 'user-agent': USER_AGENT, accept },
+    // Node asks for gzip alone by default. Brotli is smaller, so more arrives before a slow download is cut off.
+    headers: { 'user-agent': USER_AGENT, accept, 'accept-encoding': 'br, gzip' },
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (res.ok && res.body) return res.body.pipeThrough(new TextDecoderStream());
