@@ -58,6 +58,8 @@ test.each([
   [{ title: 'Software Engineer 3 - Platform' }, 'too-senior'],
   [{ description: '3+ years of experience' }, 'too-much-experience'],
   [{ title: 'Network Engineer (3+ years)' }, 'too-much-experience'],
+  [{ commitment: 'Contract' }, 'not-fulltime'],
+  [{ description: 'Experience level: Mid-Senior level\n\nBuild.' }, 'too-senior'],
 ] as [Partial<RawJob>, string][])('rejects %j as %s', (over, reason) => {
   expect(judge(job(over))).toEqual({ keep: false, reason });
 });
@@ -69,10 +71,20 @@ test.each([
   [{ title: 'Data  Scientist', description: '2 years of experience' }, 'fulltime', 2],
   [{ title: 'Software Engineer Intern' }, 'internship', null],
   [{ commitment: 'Internship' }, 'internship', null],
+  [{ commitment: 'Full-time contract' }, 'fulltime', null],
+  [{ title: 'Backend Intern', commitment: 'Temporary' }, 'internship', null],
+  [{ description: 'Experience level: Mid-Senior level\n\n1+ years of experience' }, 'fulltime', 1],
   [{ title: 'Electronics Design Intern' }, 'internship', null],
   [{ title: 'V&V Intern' }, 'internship', null],
   [{ title: 'Intern-BMS' }, 'internship', null],
   [{ title: 'PHP - Intern' }, 'internship', null],
 ] as [Partial<RawJob>, string, number | null][])('keeps %j', (over, employmentType, minYears) => {
   expect(judge(job(over))).toEqual({ keep: true, employmentType, minYears });
+});
+
+test('hides postings more than a year old, but not undated ones', () => {
+  const now = Date.parse('2026-12-13T00:00:00Z');
+  expect(judge(job({ postedAt: '2025-12-12T00:00:00Z' }), now)).toEqual({ keep: false, reason: 'too-old' });
+  expect(judge(job({ postedAt: '2025-12-14T00:00:00Z' }), now).keep).toBe(true);
+  expect(judge(job({ postedAt: null }), now).keep).toBe(true);
 });
