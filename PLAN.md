@@ -95,8 +95,9 @@ This is the biggest project risk, so settle it first.
 
 | Priority | Source | Notes |
 |---|---|---|
-| 1 | Greenhouse, Lever, Ashby, SmartRecruiters | Documented public job endpoints. Easiest start. |
-| 2 | Workday | Largest direct source here. Its career-site JSON is undocumented and each employer differs. Check terms and robots.txt per site. |
+| 1 | Greenhouse, Lever, Ashby | Documented public job endpoints. Built. |
+| On hold | SmartRecruiters | Its robots.txt blocks our crawler. Needs permission. |
+| On hold | Workday | Largest direct source here. Its career-site JSON is undocumented and each employer differs. Check terms and robots.txt per site. |
 | 3 | Oracle Cloud, Keka | Valuable for India. Same checks apply. |
 | 4 | Large single employers (Amazon and similar) | One connector each. Add only when the volume justifies it. |
 | 5 | Employer submissions | Highest quality, but needs an audience first. |
@@ -127,7 +128,19 @@ Greenhouse and Lever alone will not reach 300. They are mostly used by product c
 - [Another job board project](https://github.com/jobdeputy/jobdeputy/issues/503) reports the same refusals since 10 December, so our probe may not be the only cause. The cause is unknown.
 - Even when it works, the largest sitemaps we saw listed only about 100 jobs, so it finds new jobs over time rather than all open ones.
 
-To resume: get permission from Workday or from individual employers, then add those employers to `employers.ts`. Until then, SmartRecruiters and Ashby come next, because both document a public job API.
+To resume: get permission from Workday or from individual employers, then add those employers to `employers.ts`. 
+**SmartRecruiters is blocked, 13 December 2026.** The robots.txt on api.smartrecruiters.com allows only LinkedIn's crawler and disallows everyone else. Its [documentation](https://developers.smartrecruiters.com/docs/posting-api) describes the API as a way for customers to build their own career sites. No connector is written: one that follows our crawler rules could not run. It needs permission from SmartRecruiters first.
+
+**Second measurement, 13 December 2026.** Ashby added, 102 employers on three hiring systems:
+
+| Step | Roles |
+|---|---|
+| All postings | 16,114 |
+| In India | 1,861 |
+| India engineering roles | 825 |
+| Kept after the seniority and experience rules | **100, at 46 employers** |
+
+By source: Greenhouse 59, Lever 26, Ashby 15. Only 5 are internships. The employer half of the go/no-go check is met, but the role count is a third of the target. These hiring systems are mostly used by technology companies hiring experienced staff, so more of the same employers will not close the gap.
 
 ## 4. Proposed design
 
@@ -199,7 +212,7 @@ Each stage ends with something that can be tested.
 - **Done when:** a test page deploys automatically from the main branch.
 
 ### Stage 1: Pipeline (weeks 1 to 3)
-- Build the job schema and the Greenhouse, Lever, Ashby and SmartRecruiters connectors, then Workday.
+- Build the job schema and the Greenhouse, Lever and Ashby connectors. Workday and SmartRecruiters wait for permission.
 - Build a hand-checked employer list, filters, enrichment, dedupe and liveness checks.
 - Hand-label 200 postings to measure accuracy.
 - **Done when:** the go/no-go check passes, at least 95% of listed roles are relevant, and no pay or experience value lacks a source quote.

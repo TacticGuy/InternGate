@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { parseAshby } from './ashby.ts';
 import { parseGreenhouse } from './greenhouse.ts';
 import { parseLever } from './lever.ts';
 
@@ -24,6 +25,39 @@ const leverJob = {
   additionalPlain: 'Apply soon.',
   lists: [{ text: 'You have', content: '<li>1+ years of experience</li>' }],
 };
+
+const ashbyJob = {
+  id: '8fb1615c-34bf-47c4-a1d1-b7b2f836bbd3',
+  title: 'Platform Intern',
+  employmentType: 'Intern',
+  location: 'HSR Layout',
+  secondaryLocations: [{ location: 'Singapore', address: {} }],
+  publishedAt: '2026-11-05T02:20:02.702+00:00',
+  isListed: true,
+  workplaceType: 'OnSite',
+  address: { postalAddress: { addressLocality: 'Bengaluru', addressCountry: 'India' } },
+  jobUrl: 'https://jobs.ashbyhq.com/acme/8fb1615c',
+  descriptionPlain: 'ABOUT\n\nBuild the platform.',
+};
+
+test('ashby: keeps the stated country, type, mode and every location', () => {
+  const { jobs, complete } = parseAshby({ jobs: [ashbyJob] });
+  expect(complete).toBe(true);
+  expect(jobs[0]).toMatchObject({
+    countryCode: 'IN',
+    commitment: 'Intern',
+    workMode: 'onsite',
+    locations: ['HSR Layout', 'Singapore'],
+    applyUrl: 'https://jobs.ashbyhq.com/acme/8fb1615c',
+    postedAt: '2026-11-05T02:20:02.702+00:00',
+  });
+});
+
+test('ashby: leaves out unlisted jobs without calling them unreadable', () => {
+  const board = parseAshby({ jobs: [{ ...ashbyJob, isListed: false }, ashbyJob] });
+  expect(board).toMatchObject({ unreadable: 0, complete: true });
+  expect(board.jobs).toHaveLength(1);
+});
 
 test('greenhouse: splits locations and turns doubly escaped HTML into text', () => {
   const { jobs, unreadable } = parseGreenhouse({ jobs: [greenhouseJob] });
@@ -60,4 +94,5 @@ test('one broken posting is counted and the rest survive', () => {
 test('an unexpected response is an error, not an empty board', () => {
   expect(() => parseGreenhouse({ error: 'x' })).toThrow();
   expect(() => parseLever({ ok: false })).toThrow();
+  expect(() => parseAshby({ error: 'x' })).toThrow();
 });
