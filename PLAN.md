@@ -96,14 +96,14 @@ This is the biggest project risk, so settle it first.
 | Priority | Source | Notes |
 |---|---|---|
 | 1 | Greenhouse, Lever, Ashby | Documented public job endpoints. Built. |
+| 1 | Zoho Recruit | Career pages, job pages and RSS feed allowed by robots.txt. Built. The largest source so far. |
 | On hold | SmartRecruiters | Its robots.txt blocks our crawler. Needs permission. |
 | On hold | Workday | Largest direct source here. Its career-site JSON is undocumented and each employer differs. Check terms and robots.txt per site. |
-| 2 | Workable | Documented public job endpoint. Next to build. |
-| 3 | Zoho Recruit | Career pages, RSS feed and sitemap allowed by robots.txt. Check one employer's feed first. |
-| 4 | Keka | Career pages allowed by robots.txt, but no documentation found. |
+| On hold | Workable | Documented public job endpoint. Built, but it refuses our requests. |
+| 2 | Keka | Career pages allowed by robots.txt, but no documentation found. |
 | Not used | Oracle Cloud, Darwinbox | See the rules check below. |
-| 5 | Large single employers (Amazon and similar) | One connector each. Add only when the volume justifies it. |
-| 6 | Employer submissions | Highest quality, but needs an audience first. |
+| 3 | Large single employers (Amazon and similar) | One connector each. Add only when the volume justifies it. |
+| 4 | Employer submissions | Highest quality, but needs an audience first. |
 
 **Do not scrape LinkedIn.** Its terms prohibit it, and the product would depend on access that can be cut off at any time. The cost is a smaller board at launch.
 
@@ -149,13 +149,30 @@ By source: Greenhouse 59, Lever 26, Ashby 15. Only 5 are internships. The employ
 
 | System | robots.txt | Official documentation and terms | Verdict |
 |---|---|---|---|
-| Workable | Allows the public job endpoint. Permits search and AI input, not AI training. | [Documents](https://workable.readme.io/reference/jobs-1) a public jobs endpoint with no key. No crawling clause found in its terms. | Build |
-| Zoho Recruit | Blocks everything except listed paths, which include `/jobs`, `/careers`, the RSS feed and the sitemap | No feed documentation found. No crawling clause in the India terms. Global terms not read. | Build after checking one feed |
+| Workable | Allows the public job endpoint. Permits search and AI input, not AI training. | [Documents](https://workable.readme.io/reference/jobs-1) a public jobs endpoint with no key. No crawling clause found in its terms. | Built, on hold |
+| Zoho Recruit | Blocks everything except listed paths, which include `/jobs`, `/careers`, the RSS feed and the sitemap | No feed documentation found. No crawling clause in the India or [global terms](https://www.zoho.com/terms.html?zredirect=f). | Built |
 | Keka | Blocks everything except `/careers` | No documentation found; the help centre refused our reader. No crawling clause found in the terms. | Possible, but ask Keka first |
 | Oracle Cloud | Differs by employer: one had no file, one refused the request | [Says](https://docs.oracle.com/en/cloud/saas/human-resources/farws/api-recruiting-ce-job-requisitions.html) these endpoints are "only for Oracle internal use" | Do not use |
 | Darwinbox | Refused the request on the one career site tried | No public job documentation found | Do not use |
 
 Finding no clause is not the same as having permission. Recheck the terms before launch.
+
+Zoho's global terms also bar its users from republishing other users' content without the owner's consent. They do not say whether that covers someone reading a public career page. The employer owns the posting, so show our own short summary and link to the original, do not republish the full description, and remove listings on request.
+
+**Workable is on hold, 13 December 2026.** The connector is built and read real boards, but Workable answered HTTP 429 after about 40 requests, most of them guessed company names. It refused the first request again after a 30-minute wait. To resume: get a reply from Workable, or try one request on a later day, then add only confirmed employers. Do not switch to its other endpoints to get around the refusal.
+
+**Third measurement, 13 December 2026.** 37 Zoho Recruit employers added, 139 employers on four hiring systems:
+
+| Step | Roles |
+|---|---|
+| All postings | 17,118 |
+| In India | 2,828 |
+| India engineering roles | 1,347 |
+| Kept after the seniority and experience rules | **245, at 75 employers** |
+
+By source: Zoho 145, Greenhouse 59, Lever 26, Ashby 15. Internships rose from 5 to 48, and 43 of those are on Zoho. Smaller Indian companies use it, including hardware, space and electric vehicle makers.
+
+Of the 245, 29 were posted more than a year ago, the oldest in 2022. The employers still list them as open, but many are probably forgotten. Without them the count is 216.
 
 ## 4. Proposed design
 

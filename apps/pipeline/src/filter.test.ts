@@ -38,6 +38,8 @@ test.each([
   ['We have a 25+ year track record and 10 years of experience', null],
   ['Our base grew 20X over the last two years', null],
   ['For everyone above 11 years old', null],
+  ['Work experience: 6 months to 2 years', 0],
+  ['Graduates or candidates with up to 2 years of experience', 0],
   ['No number here', null],
   [`MS preferred with 8+ years experience ${'and more text '.repeat(70)}`, 8],
 ])('requiredYears(%j) is %j', (text, years) => {
@@ -50,6 +52,7 @@ test.each([
   [{ title: 'Technical Recruiter - Engineering' }, 'not-engineering'],
   [{ title: 'Product Manager, AI' }, 'not-engineering'],
   [{ title: 'Intern - Talent Acquisition' }, 'not-engineering'],
+  [{ title: 'Electronics Supply Chain Management Intern' }, 'not-engineering'],
   [{ title: 'Senior Software Engineer' }, 'too-senior'],
   [{ title: 'Software Engineer III' }, 'too-senior'],
   [{ title: 'Software Engineer 3 - Platform' }, 'too-senior'],
@@ -66,6 +69,10 @@ test.each([
   [{ title: 'Data  Scientist', description: '2 years of experience' }, 'fulltime', 2],
   [{ title: 'Software Engineer Intern' }, 'internship', null],
   [{ commitment: 'Internship' }, 'internship', null],
+  [{ title: 'Electronics Design Intern' }, 'internship', null],
+  [{ title: 'V&V Intern' }, 'internship', null],
+  [{ title: 'Intern-BMS' }, 'internship', null],
+  [{ title: 'PHP - Intern' }, 'internship', null],
 ] as [Partial<RawJob>, string, number | null][])('keeps %j', (over, employmentType, minYears) => {
   expect(judge(job(over))).toEqual({ keep: true, employmentType, minYears });
 });

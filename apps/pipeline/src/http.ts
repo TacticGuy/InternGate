@@ -11,14 +11,14 @@ const MAX_WAIT_MS = 60_000;
  */
 export const pause = {
   defaultMs: 1_000, // Lever's robots.txt asks for one second.
-  byPlatform: { 'myworkdayjobs.com': 6_000 } as Record<string, number>,
+  byPlatform: { 'myworkdayjobs.com': 6_000, 'workable.com': 10_000, 'zohorecruit.in': 5_000, 'zohorecruit.com': 5_000 } as Record<string, number>,
   retryMs: 2_000,
 };
 
 export class HttpError extends Error {
   readonly status: number;
-  constructor(status: number, url: string) {
-    super(`HTTP ${status} from ${url}`);
+  constructor(status: number, url: string, retryAfter: string | null) {
+    super(`HTTP ${status} from ${url}${retryAfter ? ` (asked us to wait: ${retryAfter})` : ''}`);
     this.status = status;
   }
 }
@@ -57,9 +57,10 @@ export async function getText(url: string, accept = 'text/html'): Promise<string
       });
       if (res.ok) return await res.text();
       await res.body?.cancel();
-      failure = new HttpError(res.status, url);
+      const retryAfter = res.headers.get('retry-after');
+      failure = new HttpError(res.status, url, retryAfter);
 
-      const retryAfterMs = Number(res.headers.get('retry-after')) * 1000;
+      const retryAfterMs = Number(retryAfter) * 1000;
       if (res.status === 429) {
         if (!(retryAfterMs > 0 && retryAfterMs <= MAX_WAIT_MS) || attempt === ATTEMPTS) {
           refusedBy.add(platform);
