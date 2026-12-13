@@ -1,0 +1,126 @@
+---
+import type { SiteListing } from '@interngate/core';
+import Base from '../../layouts/Base.astro';
+import { day, experience, pay, place, typeName } from '../../lib/format.ts';
+import { jobPosting } from '../../lib/job-posting.ts';
+import { siteData } from '../../lib/site-data.ts';
+
+interface Props {
+  job: SiteListing;
+  /** How many roles this employer has on the site, this one included. */
+  atCompany: number;
+}
+
+export function getStaticPaths() {
+  const listings = siteData?.listings ?? [];
+  const byCompany = Map.groupBy(listings, (job) => job.company);
+  return listings.map((job) => ({
+    params: { slug: job.slug },
+    props: { job, atCompany: byCompany.get(job.company)!.length } satisfies Props,
+  }));
+}
+
+const { job, atCompany } = Astro.props;
+const { details } = job;
+const posting = jobPosting(job);
+
+// The filter reads years separately. When the two disagree, the quote would contradict the number.
+const stated = details?.experienceYears;
+const experienceQuote = stated?.value.min === job.minYears ? stated?.quote : undefined;
+
+interface Fact {
+  name: string;
+  value: string | null;
+  quote?: string | undefined;
+}
+const facts: Fact[] = [
+  { name: 'Type', value: typeName(job) },
+  { name: 'Place', value: place(job) },
+  { name: 'Experience', value: experience(job), quote: experienceQuote },
+  // Until the posting has been read, "Not stated" would be a guess, so these are left out.
+  ...(details
+    ? [
+        { name: 'Pay', value: details.pay && pay(details.pay.value), quote: details.pay?.quote },
+        {
+          name: 'Graduation year',
+          value: details.graduationYears && details.graduationYears.value.join(', '),
+          quote: details.graduationYears?.quote,
+        },
+        { name: 'Degree', value: details.degrees && details.degrees.value.join(', '), quote: details.degrees?.quote },
+        {
+          name: 'Minimum CGPA',
+          value: details.minCgpa && `${details.minCgpa.value} out of 10`,
+          quote: details.minCgpa?.quote,
+        },
+        { name: 'Apply by', value: details.deadline && day(details.deadline.value), quote: details.deadline?.quote },
+      ]
+    : []),
+  { name: 'Posted', value: job.postedAt && day(job.postedAt) },
+];
+---
+<Base
+  title={`${job.title} at ${job.company} | InternGate`}
+  description={details?.summary ?? `${typeName(job)} role at ${job.company}. ${place(job)}.`}
+>
+  <article class="job">
+    <nav><a href="/">All roles</a></nav>
+    <h1>{job.title}</h1>
+    <p class="company">{job.company}</p>
+
+    <div class="apply">
+      <a class="button" href={job.url} target="_blank" rel="noopener noreferrer">
+        Apply on the employer's site<span class="sr-only"> (opens in a new tab)</span>
+      </a>
+    </div>
+
+    <section>
+      <h2>At a glance</h2>
+      <dl class="glance">
+        {
+          facts.map(({ name, value, quote }) => (
+            <div>
+              <dt>{name}</dt>
+              <dd class:list={{ unstated: !value }}>
+                {value ?? 'Not stated'}
+                {value && quote && <q>{quote}</q>}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    {
+      details ? (
+        <section>
+          <h2>About the role</h2>
+          <p>{details.summary}</p>
+          {details.duties.length > 0 && (
+            <>
+              <h3>What you would do</h3>
+              <ul>{details.duties.map((duty) => <li>{duty}</li>)}</ul>
+            </>
+          )}
+          {details.skills.length > 0 && (
+            <>
+              <h3>Skills asked for</h3>
+              <ul class="skills">{details.skills.map((skill) => <li>{skill}</li>)}</ul>
+            </>
+          )}
+          <p class="note">
+            Summarised by AI from the employer's posting. Words in quotation marks are the employer's own. Check the full
+            posting before you apply.
+          </p>
+        </section>
+      ) : (
+        <section>
+          <h2>About the role</h2>
+          <p>We have not summarised this role yet. The employer's page has the full description.</p>
+        </section>
+      )
+    }
+
+    {atCompany > 1 && <p><a href={`/?${new URLSearchParams({ company: job.company })}`}>See all {atCompany} roles at {job.company}</a></p>}
+  </article>
+  {posting && <script is:inline type="application/ld+json" set:html={posting} />}
+</Base>

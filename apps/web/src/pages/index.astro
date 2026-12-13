@@ -1,19 +1,15 @@
 ---
-import type { SiteData } from '@interngate/core';
 import JobBoard from '../components/JobBoard.astro';
 import Base from '../layouts/Base.astro';
-
-// Written by `npm run survey`. Missing on a fresh checkout, so the page must also work without it.
-const files = import.meta.glob<SiteData>('../data/jobs.json', { eager: true, import: 'default' });
-const data = Object.values(files)[0];
+import { siteData } from '../lib/site-data.ts';
 ---
 <Base
   title="InternGate: engineering internships and entry-level jobs in India"
   description="Engineering internships and entry-level jobs in India, taken from employers' own career pages."
 >
   {
-    data ? (
-      <JobBoard {...data} />
+    siteData ? (
+      <JobBoard {...siteData} />
     ) : (
       <section class="intro">
         <h1>Engineering internships and first jobs in India</h1>
