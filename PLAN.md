@@ -232,7 +232,7 @@ Slugs, filters and matching live in `packages/core`. the reference site keeps se
 1. **Fetch.** One connector per ATS, all returning the same raw shape. Save the raw response.
 2. **Normalise.** Clean titles, map cities (Bangalore to Bengaluru), convert dates to UTC.
 3. **Filter with plain code first.** India only, engineering only, verified employers only. Reject senior titles and roles requiring 3 or more years. Record every rejection reason.
-4. **Enrich with AI.** Only new or changed postings. Require fixed JSON output and a supporting quote for pay, experience, degree and deadline. If the quote is not in the posting, store null.
+4. **Enrich with AI.** Only new or changed postings. Require fixed JSON output and a supporting quote for pay, experience, degree and deadline. If the quote is not in the posting, store null. Built as `npm run enrich`; not yet run on real postings, so its accuracy is unmeasured. A quote proves the words are in the posting, not that the value was read correctly, so the 200 labelled postings are still needed.
 5. **Dedupe.** Group by company, title and text fingerprint. When unsure, keep both.
 6. **Check liveness.** Close a role when a successful fetch no longer lists it twice in a row, its deadline passes, or its page says closed. A failed fetch must never close jobs.
 7. **Publish.** Write `board.json`, clear changed pages from cache, update the sitemap. If the live count drops more than 30%, stop and alert.
@@ -267,7 +267,8 @@ Each stage ends with something that can be tested.
 ### Stage 2: Board and SEO, then launch (weeks 3 to 5)
 - Board: internship and full-time tabs, search, filters for company, city, mode and experience, sort, shareable URLs, detail pane, mobile layout.
 - Pages: job, company, role and city, with sitemap, canonical URLs and RSS.
-- Add `JobPosting` data to individual job pages only, and remove it when a role closes.
+- Add `JobPosting` data to individual job pages only, and remove it when a role closes. Built; it appears only on roles Claude has read. Google asks for the full job description there and we publish only a summary, so check its policy before launch.
+- A closed role's page currently disappears. Before launch, keep its address and show that the role has closed.
 - Create role and city pages only when they have at least 5 live roles, to avoid thin pages.
 - Add About, Privacy, Terms, Contact and removal-request pages, plus light and dark themes.
 - **Done when:** largest contentful paint is under 2.5 s on a mid-range phone, the main journeys pass on mobile and desktop, and keyboard navigation works.
