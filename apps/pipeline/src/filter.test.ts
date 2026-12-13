@@ -1,0 +1,66 @@
+import type { RawJob } from '@interngate/core';
+import { expect, test } from 'vitest';
+import { judge, requiredYears } from './filter.ts';
+
+const job = (over: Partial<RawJob>): RawJob => ({
+  externalId: '1',
+  title: 'Software Engineer',
+  locations: ['Pune, India'],
+  countryCode: null,
+  commitment: null,
+  workMode: null,
+  applyUrl: 'https://example.com/1',
+  description: '',
+  postedAt: null,
+  ...over,
+});
+
+test.each([
+  ['2+ years of experience in testing', 2],
+  ['1-3 years in security engineering', 1],
+  ['At least two years building web apps', 2],
+  ['3 to 6 yrs as a backend engineer', 3],
+  ['8+ years of experience in C++, preferably in storage.', 8],
+  ['Minimum of 2 years of software experience preferably in C++', 2],
+  ['4 years of experience, or 2 years with a master’s degree', 2],
+  ['5+ years of experience.\n2+ years of experience with Go.', 5],
+  ['2+ years of experience\nPreferred qualifications\n * 6+ years of experience', 2],
+  ['Nice to have\n * 6+ years of experience\nRequirements\n * 1+ years of experience', 1],
+  ['Desired Experience\n * 1 - 3 years of relevant experience', 1],
+  ['5+ years of ML experience with a track record of owning systems', 5],
+  ['3-5 years of experience in NLP, working with our clients', 3],
+  ['5+ years of experience preferred', null],
+  ['Ideally 5+ years of experience', null],
+  ['We have a 25+ year track record and 10 years of experience', null],
+  ['Our base grew 20X over the last two years', null],
+  ['For everyone above 11 years old', null],
+  ['No number here', null],
+])('requiredYears(%j) is %j', (text, years) => {
+  expect(requiredYears(text)).toBe(years);
+});
+
+test.each([
+  [{ locations: ['Hyderabad, Pakistan'] }, 'not-india'],
+  [{ locations: ['Indianapolis, Indiana'] }, 'not-india'],
+  [{ title: 'Technical Recruiter - Engineering' }, 'not-engineering'],
+  [{ title: 'Product Manager, AI' }, 'not-engineering'],
+  [{ title: 'Intern - Talent Acquisition' }, 'not-engineering'],
+  [{ title: 'Senior Software Engineer' }, 'too-senior'],
+  [{ title: 'Software Engineer III' }, 'too-senior'],
+  [{ title: 'Software Engineer 3 - Platform' }, 'too-senior'],
+  [{ description: '3+ years of experience' }, 'too-much-experience'],
+  [{ title: 'Network Engineer (3+ years)' }, 'too-much-experience'],
+] as [Partial<RawJob>, string][])('rejects %j as %s', (over, reason) => {
+  expect(judge(job(over))).toEqual({ keep: false, reason });
+});
+
+test.each([
+  [{ countryCode: 'IN', locations: ['somewhere'] }, 'fulltime', null],
+  [{ title: 'Member of Technical Staff' }, 'fulltime', null],
+  [{ title: 'Software Engineer, Financial Insights' }, 'fulltime', null],
+  [{ title: 'Data  Scientist', description: '2 years of experience' }, 'fulltime', 2],
+  [{ title: 'Software Engineer Intern' }, 'internship', null],
+  [{ commitment: 'Internship' }, 'internship', null],
+] as [Partial<RawJob>, string, number | null][])('keeps %j', (over, employmentType, minYears) => {
+  expect(judge(job(over))).toEqual({ keep: true, employmentType, minYears });
+});
