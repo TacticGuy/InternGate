@@ -15,12 +15,12 @@ const INDIA =
 const NOT_INDIA = /\bpakistan\b/i;
 
 const ENGINEERING =
-  /\b(engineer(ing)?|developer|programmer|sde|sdet|swe|mts|software|front[- ]?end|back[- ]?end|full[- ]?stack|devops|sre|data (scientist|science|analyst|analytics)|applied scientist|machine learning|ml|ai|deep learning|nlp|computer vision|qa|quality assurance|test automation|security (analyst|researcher)|cyber ?security|firmware|embedded|vlsi|asic|fpga|rtl|hardware|robotics|android|ios|database administrator|dba|cloud|infrastructure|network(ing)?|systems? administrator|technology|technical (intern|trainee))\b/i;
+  /\b(engineer(ing)?|developer|programmer|sde|sdet|swe|mts|software|front[- ]?end|back[- ]?end|full[- ]?stack|devops|sre|data (scientist|science|analyst|analytics)|applied scientist|machine learning|ml|ai|deep learning|nlp|computer vision|qa|quality assurance|test automation|security (analyst|researcher)|cyber ?security|firmware|embedded|vlsi|asic|fpga|rtl|hardware|robotics|android|ios|database administrator|dba|cloud|infrastructure|network(ing)?|systems? administrator|technology|technical (intern|trainee)|electronics|mechatronics|mechanical design|image processing|ros|bms|v&v|php|python|java|react|flutter)\b/i;
 const OTHER_WORK =
-  /\b(sales|marketing|recruit(er|ing|ment)|talent|hr|human resources|people|account (executive|manager|development)|business development|bdr|sdr|finance|financial|accountant|accounting|legal|counsel|paralegal|content|copywriter|writer|customer success|partnerships?|procurement|payroll|collections?|office|executive assistant|product manager|program manager|project manager|ux|designer|relationship|growth|category)\b/i;
+  /\b(sales|marketing|recruit(er|ing|ment)|talent|hr|human resources|people|account (executive|manager|development)|business development|bdr|sdr|finance|financial|accountant|accounting|legal|counsel|paralegal|content|copywriter|writer|customer success|partnerships?|procurement|payroll|collections?|office|executive assistant|product manager|program manager|project manager|ux|designer|relationship|growth|category|supply chain|technician|interviewer|market research)\b/i;
 
 const SENIOR =
-  /\b(senior|sr|snr|staff|principal|lead|leader|manager|mgr|director|head|a?vp|vice president|architect|chief|distinguished|fellow|expert|iii|iv|v|(engineer|developer|sde|sdet|swe|sre)[ -]*[3-9])\b/i;
+  /\b(senior|sr|snr|staff|principal|lead|leader|manager|mgr|director|head|a?vp|vice president|architect|chief|distinguished|fellow|expert|iii|iv|(?<!&)v(?!&)|(engineer|developer|sde|sdet|swe|sre)[ -]*[3-9])\b/i;
 const INTERN = /\b(intern|interns|internship|co-?op)\b/i;
 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -49,7 +49,9 @@ export function requiredYears(text: string): number | null {
   let required: number | null = null;
   let optionalSection = false;
 
-  for (const line of text.split('\n')) {
+  // "6 months to 2 years" and "up to 2 years" both start below one year.
+  const inYears = text.replace(/\b(?:\d{1,2}\s*months?\s*(?:-|–|to)|up to)\s*(?=\d{1,2}\s*(?:years?|yrs?)\b)/gi, '0-');
+  for (const line of inYears.split('\n')) {
     if (!line.trim()) continue;
     const isHeading = line.length < 60 && !/^\s*[*•·-]/.test(line) && line.search(YEARS) === -1;
     if (isHeading) optionalSection = OPTIONAL.test(line);

@@ -19,7 +19,7 @@ No accounts or keys are needed yet.
 | `npm run dev` | Site with live reload |
 | `npm run verify` | Type checks, tests and production build. CI runs this too. |
 | `npm run preview` | Serves the production build |
-| `npm run survey` | Reads every employer's live job board and reports how many roles qualify. Pauses a second between requests, so allow a few minutes. |
+| `npm run survey` | Reads every employer's live job board and reports how many roles qualify. Pauses 1 to 5 seconds between requests, so allow about 20 minutes. |
 | `npm run survey -- --cached` | Reports again on the last download, after a filter change |
 | `npm run survey -- --ats lever` | Downloads one hiring system again and keeps the last download of the others |
 
