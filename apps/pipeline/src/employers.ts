@@ -3,7 +3,7 @@ import type { connectors } from './connectors/index.ts';
 export interface Employer {
   name: string;
   ats: keyof typeof connectors;
-  /** The employer's ID in its careers page address, such as boards.greenhouse.io/<token>. */
+  /** The employer's ID in its careers page address, such as boards.greenhouse.io/<token>. For Workday: "acme.wd5/Careers". */
   token: string;
 }
 

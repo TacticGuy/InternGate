@@ -1,44 +1,49 @@
 // Reads every employer's board and reports how many roles pass the filter. Stores nothing in the database.
 //   npm run survey              fetch, then report
 //   npm run survey -- --cached  report again on the last fetch, after changing a filter rule
+//   npm run survey -- --ats workday  fetch one ATS again and keep the last fetch of the others
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { setTimeout as sleep } from 'node:timers/promises';
-import type { RawJob } from '@interngate/core';
+import { parseArgs } from 'node:util';
+import type { Board } from './connectors/connector.ts';
 import { connectors } from './connectors/index.ts';
 import { employers, type Employer } from './employers.ts';
-import { judge } from './filter.ts';
+import { judge, rejectListing } from './filter.ts';
 
 const OUT = new URL('../out/', import.meta.url);
 const CACHE = new URL('boards.json', OUT);
-const PAUSE_MS = 1_000; // Lever's robots.txt asks for one second between requests.
 
-type Result = Employer & { jobs: RawJob[]; unreadable: number; error?: string };
+type Result = Employer & Board & { error?: string };
+
+const { values: options } = parseArgs({ options: { cached: { type: 'boolean' }, ats: { type: 'string' } } });
+if (options.ats && !(options.ats in connectors)) throw new Error(`Unknown ATS: ${options.ats}`);
+
+const readCache = async (): Promise<Result[]> => JSON.parse(await readFile(CACHE, 'utf8'));
 
 async function fetchBoards(): Promise<Result[]> {
+  const chosen = employers.filter((e) => !options.ats || e.ats === options.ats);
+  const unchanged = options.ats ? (await readCache()).filter((b) => b.ats !== options.ats) : [];
   // One request at a time per ATS; different ATSs run side by side.
-  const groups = Object.values(Object.groupBy(employers, (e) => e.ats));
+  const groups = Object.values(Object.groupBy(chosen, (e) => e.ats));
   const results = await Promise.all(
     groups.map(async (group) => {
       const done: Result[] = [];
       for (const employer of group ?? []) {
         try {
-          done.push({ ...employer, ...(await connectors[employer.ats](employer.token)) });
+          done.push({ ...employer, ...(await connectors[employer.ats](employer.token, (l) => !rejectListing(l))) });
         } catch (error) {
-          done.push({ ...employer, jobs: [], unreadable: 0, error: (error as Error).message });
+          done.push({ ...employer, jobs: [], unreadable: 0, complete: false, error: (error as Error).message });
         }
-        await sleep(PAUSE_MS);
       }
       return done;
     }),
   );
   await mkdir(OUT, { recursive: true });
-  await writeFile(CACHE, JSON.stringify(results.flat()));
-  return results.flat();
+  const boards = [...unchanged, ...results.flat()];
+  await writeFile(CACHE, JSON.stringify(boards));
+  return boards;
 }
 
-const boards: Result[] = process.argv.includes('--cached')
-  ? JSON.parse(await readFile(CACHE, 'utf8'))
-  : await fetchBoards();
+const boards = options.cached ? await readCache() : await fetchBoards();
 
 const reasons: Record<string, number> = {};
 const kept = boards.flatMap((board) =>

@@ -1,4 +1,5 @@
 import type { EmploymentType, RawJob } from '@interngate/core';
+import type { Listing } from './connectors/connector.ts';
 
 export type Rejection = 'not-india' | 'not-engineering' | 'too-senior' | 'too-much-experience';
 
@@ -10,7 +11,7 @@ export type Verdict =
 const TOO_MANY_YEARS = 3;
 
 const INDIA =
-  /\b(india|bengaluru|bangalore|hyderabad|pune|mumbai|chennai|gurgaon|gurugram|noida|delhi|kolkata|ahmedabad|kochi|jaipur|coimbatore|indore|chandigarh|mohali|thiruvananthapuram|trivandrum|visakhapatnam|bhubaneswar|nagpur|vadodara|karnataka|telangana|maharashtra|tamil nadu|kerala|haryana|gujarat|uttar pradesh|andhra pradesh|west bengal|rajasthan)\b/i;
+  /\b(india|ind|bengaluru|bangalore|hyderabad|pune|mumbai|chennai|gurgaon|gurugram|noida|delhi|kolkata|ahmedabad|kochi|jaipur|coimbatore|indore|chandigarh|mohali|thiruvananthapuram|trivandrum|visakhapatnam|bhubaneswar|nagpur|vadodara|karnataka|telangana|maharashtra|tamil nadu|kerala|haryana|gujarat|uttar pradesh|andhra pradesh|west bengal|rajasthan)\b/i;
 const NOT_INDIA = /\bpakistan\b/i;
 
 const ENGINEERING =
@@ -19,7 +20,7 @@ const OTHER_WORK =
   /\b(sales|marketing|recruit(er|ing|ment)|talent|hr|human resources|people|account (executive|manager|development)|business development|bdr|sdr|finance|financial|accountant|accounting|legal|counsel|paralegal|content|copywriter|writer|customer success|partnerships?|procurement|payroll|collections?|office|executive assistant|product manager|program manager|project manager|ux|designer|relationship|growth|category)\b/i;
 
 const SENIOR =
-  /\b(senior|sr|snr|staff|principal|lead|leader|manager|mgr|director|head|vp|vice president|architect|chief|distinguished|fellow|expert|iii|iv|v|(engineer|developer|sde|sdet|swe|sre)[ -]*[3-9])\b/i;
+  /\b(senior|sr|snr|staff|principal|lead|leader|manager|mgr|director|head|a?vp|vice president|architect|chief|distinguished|fellow|expert|iii|iv|v|(engineer|developer|sde|sdet|swe|sre)[ -]*[3-9])\b/i;
 const INTERN = /\b(intern|interns|internship|co-?op)\b/i;
 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -50,6 +51,9 @@ export function requiredYears(text: string): number | null {
     const isHeading = line.length < 60 && !/^\s*[*•·-]/.test(line) && line.search(YEARS) === -1;
     if (isHeading) optionalSection = OPTIONAL.test(line);
     if (optionalSection) continue;
+    // Some sources lose all line breaks. "Preferred" could then belong to any neighbouring item, so it is
+    // ignored: missing a suitable role is better than listing one that needs years of experience.
+    const layoutLost = line.length > 800;
 
     for (const sentence of line.split(/(?<=[.!?])\s+/)) {
       const stated: number[] = [];
@@ -57,7 +61,8 @@ export function requiredYears(text: string): number | null {
         const before = sentence.slice(0, match.index).split(/[;,(]/).at(-1)!;
         const after = sentence.slice(match.index + match[0].length).split(/[;,()]/)[0]!;
         const clause = before + match[0] + after;
-        if (BACKGROUND.test(clause) || OPTIONAL.test(clause) || OPTIONAL_BEFORE.test(before)) continue;
+        if (BACKGROUND.test(clause)) continue;
+        if (!layoutLost && (OPTIONAL.test(clause) || OPTIONAL_BEFORE.test(before))) continue;
 
         const isRequirement =
           TOPIC.test(sentence) || /\+|plus|-|–|—|\bto\b/i.test(match[0]) || /\b(minimum|at least)\b/i.test(before);
@@ -76,14 +81,24 @@ function isEngineering(title: string): boolean {
   return ENGINEERING.test(role) ? !OTHER_WORK.test(role) : ENGINEERING.test(title) && !OTHER_WORK.test(title);
 }
 
-export function judge(job: RawJob): Verdict {
-  const inIndia = job.countryCode === 'IN' || job.locations.some((l) => INDIA.test(l) && !NOT_INDIA.test(l));
-  if (!inIndia) return { keep: false, reason: 'not-india' };
+// "Member of Technical Staff" is an ordinary engineer title, not a staff-level one.
+const cleanTitle = (title: string) =>
+  title.replace(/\s+/g, ' ').replace(/member,? (of )?(the )?technical staff/gi, 'MTS');
 
-  // "Member of Technical Staff" is an ordinary engineer title, not a staff-level one.
-  const title = job.title.replace(/\s+/g, ' ').replace(/member,? (of )?(the )?technical staff/gi, 'MTS');
-  if (!isEngineering(title)) return { keep: false, reason: 'not-engineering' };
-  if (SENIOR.test(title)) return { keep: false, reason: 'too-senior' };
+/** The checks that need only a title and a location. */
+export function rejectListing({ title, locations, countryCode }: Listing): Rejection | null {
+  const inIndia = countryCode === 'IN' || locations.some((l) => INDIA.test(l) && !NOT_INDIA.test(l));
+  if (!inIndia) return 'not-india';
+  if (!isEngineering(cleanTitle(title))) return 'not-engineering';
+  if (SENIOR.test(cleanTitle(title))) return 'too-senior';
+  return null;
+}
+
+export function judge(job: RawJob): Verdict {
+  const reason = rejectListing(job);
+  if (reason) return { keep: false, reason };
+
+  const title = cleanTitle(job.title);
 
   const minYears = requiredYears(`${title}\n${job.description}`);
   if (INTERN.test(title) || INTERN.test(job.commitment ?? '')) {

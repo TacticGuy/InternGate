@@ -1,34 +1,83 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
 // Set CRAWLER_USER_AGENT to the site name and a contact address before running on a schedule.
-const USER_AGENT = process.env.CRAWLER_USER_AGENT || 'job-board-reader/0.1';
+export const USER_AGENT = process.env.CRAWLER_USER_AGENT || 'job-board-reader/0.1';
 const ATTEMPTS = 3;
 const MAX_WAIT_MS = 60_000;
 
-/** GETs JSON. Retries a busy or failing server twice; any other refusal is final. */
-export async function getJson(url: string, retryMs = 2_000): Promise<unknown> {
+/**
+ * Time between requests to one platform. Employers on the same ATS may share servers and limits,
+ * so the pause applies to the whole platform, not to each employer's address.
+ */
+export const pause = {
+  defaultMs: 1_000, // Lever's robots.txt asks for one second.
+  byPlatform: { 'myworkdayjobs.com': 6_000 } as Record<string, number>,
+  retryMs: 2_000,
+};
+
+export class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number, url: string) {
+    super(`HTTP ${status} from ${url}`);
+    this.status = status;
+  }
+}
+
+const nextSlot = new Map<string, number>();
+const refusedBy = new Set<string>();
+
+/** Forgets pacing and refusals. Only tests need this: a normal run is one process. */
+export function resetPlatforms() {
+  nextSlot.clear();
+  refusedBy.clear();
+}
+
+async function waitForTurn(platform: string) {
+  const now = Date.now();
+  const slot = Math.max(now, nextSlot.get(platform) ?? 0);
+  nextSlot.set(platform, slot + (pause.byPlatform[platform] ?? pause.defaultMs));
+  if (slot > now) await sleep(slot - now);
+  if (refusedBy.has(platform)) throw new Error(`${platform} asked us to stop, so it is left alone for this run`);
+}
+
+/**
+ * GETs a page. A failing server is retried twice. When a platform says "too many requests" without a
+ * short waiting time, nothing more is sent to it for the rest of the run.
+ */
+export async function getText(url: string, accept = 'text/html'): Promise<string> {
+  const platform = new URL(url).hostname.split('.').slice(-2).join('.');
   for (let attempt = 1; ; attempt++) {
-    let failure: Error;
-    let wait = retryMs * attempt;
+    await waitForTurn(platform);
+    let failure: unknown;
+    let wait = pause.retryMs * attempt;
     try {
       const res = await fetch(url, {
-        headers: { 'user-agent': USER_AGENT, accept: 'application/json' },
+        headers: { 'user-agent': USER_AGENT, accept },
         signal: AbortSignal.timeout(60_000),
       });
-      if (res.ok) return await res.json();
+      if (res.ok) return await res.text();
       await res.body?.cancel();
-      failure = new Error(`HTTP ${res.status} from ${url}`);
-      if (res.status !== 429 && res.status < 500) throw new FinalError(failure.message);
-      const retryAfter = Number(res.headers.get('retry-after'));
-      if (retryAfter > 0) wait = retryAfter * 1000;
+      failure = new HttpError(res.status, url);
+
+      const retryAfterMs = Number(res.headers.get('retry-after')) * 1000;
+      if (res.status === 429) {
+        if (!(retryAfterMs > 0 && retryAfterMs <= MAX_WAIT_MS) || attempt === ATTEMPTS) {
+          refusedBy.add(platform);
+          throw failure;
+        }
+        wait = retryAfterMs;
+      } else if (res.status < 500) {
+        throw failure;
+      }
     } catch (error) {
-      if (error instanceof FinalError) throw error;
-      failure = error as Error;
+      if (error === failure) throw error;
+      failure = error;
     }
-    // A server asking for a long pause is left alone until the next run.
-    if (attempt === ATTEMPTS || wait > MAX_WAIT_MS) throw failure;
+    if (attempt === ATTEMPTS) throw failure;
     await sleep(wait);
   }
 }
 
-class FinalError extends Error {}
+export async function getJson(url: string): Promise<unknown> {
+  return JSON.parse(await getText(url, 'application/json'));
+}

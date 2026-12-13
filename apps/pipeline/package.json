@@ -12,6 +12,7 @@
   "dependencies": {
     "@interngate/core": "0.0.0",
     "html-to-text": "^10.0.1",
+    "robots-parser": "^3.1.2",
     "zod": "^4.6.7"
   }
 }
