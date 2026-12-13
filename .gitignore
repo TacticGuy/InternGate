@@ -11,3 +11,6 @@ apps/pipeline/out/
 *.log
 supabase/.temp/
 supabase/.branches/
+
+# Written by "npm run survey"
+apps/web/src/data/jobs.json

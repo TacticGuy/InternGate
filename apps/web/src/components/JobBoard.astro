@@ -1,0 +1,166 @@
+---
+import type { SiteData, SiteListing } from '@interngate/core';
+
+type Props = SiteData;
+
+const { checkedAt, listings } = Astro.props;
+const newestFirst = listings.toSorted((a, b) => (b.postedAt ?? '').localeCompare(a.postedAt ?? ''));
+const internships = listings.filter((job) => job.type === 'internship').length;
+
+const byName = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
+const companies = [...new Set(listings.map((job) => job.company))].sort(byName);
+const cityCounts = Object.entries(Object.groupBy(listings.flatMap((job) => job.cities), (city) => city))
+  .map(([name, jobs]) => ({ name, count: jobs!.length }))
+  .sort((a, b) => b.count - a.count || byName(a.name, b.name));
+
+const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const isNew = (job: SiteListing) => job.postedAt !== null && Date.parse(checkedAt) - Date.parse(job.postedAt) < WEEK;
+
+const place = (job: SiteListing) => {
+  const named = job.cities.join(', ') || job.place || 'Place not stated';
+  return job.remote ? `Remote (${named})` : named;
+};
+const experience = ({ type, minYears }: SiteListing) => {
+  if (minYears === null) return type === 'internship' ? null : 'Experience not stated';
+  if (minYears === 0) return 'Freshers can apply';
+  return `${minYears}+ ${minYears === 1 ? 'year' : 'years'}`;
+};
+---
+<section class="intro">
+  <h1>Engineering internships and first jobs in India</h1>
+  <p>
+    {listings.length} roles at {companies.length} employers, read from their own career
+    pages on {day.format(new Date(checkedAt))}. Every link goes to the employer.
+  </p>
+</section>
+
+<form id="filters" class="filters" role="search" hidden>
+  <fieldset class="types">
+    <legend class="sr-only">Type of role</legend>
+    <label><input type="radio" name="type" value="" checked /> <span>All</span></label>
+    <label><input type="radio" name="type" value="internship" /> <span>Internships ({internships})</span></label>
+    <label><input type="radio" name="type" value="fulltime" /> <span>Full-time ({listings.length - internships})</span></label>
+  </fieldset>
+  <label class="search">Search
+    <input type="search" name="q" placeholder="Title or company" autocomplete="off" />
+  </label>
+  <label>City
+    <select name="city">
+      <option value="">Any city</option>
+      {cityCounts.map(({ name, count }) => <option value={name}>{name} ({count})</option>)}
+    </select>
+  </label>
+  <label>Experience
+    <select name="exp">
+      <option value="">Any</option>
+      <option value="0">Freshers</option>
+      <option value="1">Up to 1 year</option>
+      <option value="unstated">Not stated</option>
+    </select>
+  </label>
+  <label>Company
+    <select name="company">
+      <option value="">Any company</option>
+      {companies.map((name) => <option value={name}>{name}</option>)}
+    </select>
+  </label>
+  <label class="check"><input type="checkbox" name="remote" value="1" /> Remote only</label>
+</form>
+
+<p class="count" role="status"><span id="count">{listings.length} roles</span> <button id="clear" type="button" hidden>Clear filters</button></p>
+
+<ul id="jobs" class="jobs">
+  {
+    newestFirst.map((job) => (
+      <li
+        data-type={job.type}
+        data-company={job.company}
+        data-cities={job.cities.join('|')}
+        data-years={job.minYears ?? ''}
+        data-remote={job.remote ? '1' : ''}
+      >
+        <div>
+          <h2><a href={job.url} target="_blank" rel="noopener noreferrer">{job.title}<span class="sr-only"> (opens the employer's page)</span></a></h2>
+          <p class="company">{job.company}</p>
+        </div>
+        <p class="facts">
+          <span class:list={['type', job.type]}>{job.type === 'internship' ? 'Internship' : 'Full-time'}</span>
+          <span>{place(job)}</span>
+          {experience(job) && <span>{experience(job)}</span>}
+        </p>
+        <p class="date">
+          {isNew(job) && <b>New</b>}
+          {job.postedAt ? <time datetime={job.postedAt}>{day.format(new Date(job.postedAt))}</time> : 'Date not stated'}
+        </p>
+      </li>
+    ))
+  }
+</ul>
+<p id="none" class="none" hidden>No roles match these filters. Try removing one.</p>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#filters')!;
+  const count = document.querySelector<HTMLElement>('#count')!;
+  const clear = document.querySelector<HTMLButtonElement>('#clear')!;
+  const none = document.querySelector<HTMLElement>('#none')!;
+  const rows = [...document.querySelectorAll<HTMLLIElement>('#jobs > li')].map((row) => ({
+    row,
+    data: row.dataset,
+    text: `${row.querySelector('h2 a')!.firstChild!.textContent} ${row.dataset.company}`.toLowerCase(),
+  }));
+
+  const suitsExperience = (wanted: string, { years, type }: DOMStringMap) => {
+    if (!wanted) return true;
+    if (wanted === 'unstated') return years === '' && type !== 'internship';
+    return years === '' ? type === 'internship' : Number(years) <= Number(wanted);
+  };
+
+  function apply() {
+    const chosen = new URLSearchParams();
+    for (const [name, value] of new FormData(form)) if (String(value).trim()) chosen.set(name, String(value).trim());
+    const get = (name: string) => chosen.get(name) ?? '';
+    const words = get('q').toLowerCase().split(/\s+/);
+
+    let shown = 0;
+    for (const { row, data, text } of rows) {
+      const matches =
+        (!get('type') || data.type === get('type')) &&
+        (!get('city') || data.cities!.split('|').includes(get('city'))) &&
+        (!get('company') || data.company === get('company')) &&
+        (!get('remote') || data.remote === '1') &&
+        suitsExperience(get('exp'), data) &&
+        words.every((word) => text.includes(word));
+      row.hidden = !matches;
+      if (matches) shown++;
+    }
+    count.textContent = `${shown} ${shown === 1 ? 'role' : 'roles'}`;
+    none.hidden = shown > 0;
+    clear.hidden = chosen.size === 0;
+    history.replaceState(null, '', chosen.size ? `?${chosen}` : location.pathname);
+  }
+
+  /** Filters live in the address, so a filtered view can be shared or reloaded. */
+  function restore() {
+    for (const [name, value] of new URLSearchParams(location.search)) {
+      const field = form.elements.namedItem(name);
+      if (field instanceof HTMLInputElement && field.type === 'checkbox') field.checked = value === '1';
+      else if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof RadioNodeList) {
+        field.value = value;
+      }
+      // An address with an unknown city or company would otherwise leave the menu blank.
+      if (field instanceof HTMLSelectElement && field.selectedIndex < 0) field.selectedIndex = 0;
+    }
+  }
+
+  form.addEventListener('input', apply);
+  form.addEventListener('submit', (event) => event.preventDefault());
+  clear.addEventListener('click', () => {
+    form.reset();
+    apply();
+    form.querySelector<HTMLInputElement>('[name=q]')!.focus();
+  });
+  restore();
+  form.hidden = false;
+  apply();
+</script>

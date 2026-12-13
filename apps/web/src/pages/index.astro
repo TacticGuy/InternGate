@@ -1,14 +1,24 @@
 ---
+import type { SiteData } from '@interngate/core';
+import JobBoard from '../components/JobBoard.astro';
 import Base from '../layouts/Base.astro';
+
+// Written by `npm run survey`. Missing on a fresh checkout, so the page must also work without it.
+const files = import.meta.glob<SiteData>('../data/jobs.json', { eager: true, import: 'default' });
+const data = Object.values(files)[0];
 ---
 <Base
   title="InternGate: engineering internships and entry-level jobs in India"
-  description="Engineering internships and entry-level jobs in India that you can filter by graduation year and eligibility."
+  description="Engineering internships and entry-level jobs in India, taken from employers' own career pages."
 >
-  <h1>Find engineering roles you can actually apply for.</h1>
-  <p>
-    InternGate will list internships and entry-level jobs in India, and let you filter them by
-    graduation year, degree and CGPA cut-off.
-  </p>
-  <p>The job board is being built. There are no listings yet.</p>
+  {
+    data ? (
+      <JobBoard {...data} />
+    ) : (
+      <section class="intro">
+        <h1>Engineering internships and first jobs in India</h1>
+        <p>No listings have been loaded yet. Run <code>npm run survey</code>, then reload this page.</p>
+      </section>
+    )
+  }
 </Base>
