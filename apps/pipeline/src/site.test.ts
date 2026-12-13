@@ -1,6 +1,6 @@
 import type { JobDetails, RawJob } from '@interngate/core';
 import { expect, test } from 'vitest';
-import { detailsKey } from './details.ts';
+import { detailsKey, readers } from './details.ts';
 import { toSiteData, type BoardResult } from './site.ts';
 
 const CHECKED = '2026-12-13T00:00:00.000Z';
@@ -22,7 +22,7 @@ const empty: JobDetails = {
   graduationYears: null, degrees: null, minCgpa: null, deadline: null,
 };
 const list = (jobs: RawJob[], details?: Partial<JobDetails>) =>
-  toSiteData([board(...jobs)], CHECKED, details ? { [detailsKey(jobs[0]!)]: { ...empty, ...details } } : {}).listings;
+  toSiteData([board(...jobs)], CHECKED, details ? { [detailsKey(readers.local, jobs[0]!)]: { ...empty, ...details } } : {}).listings;
 
 test('a role keeps its ID when its title changes, and differs from every other role', () => {
   const id = (over: Partial<RawJob>) => list([job(over)])[0]!.slug.split('-').at(-1);
