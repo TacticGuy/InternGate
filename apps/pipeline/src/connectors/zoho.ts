@@ -68,7 +68,8 @@ export async function readZoho(
     const date = job.Date_Opened ?? extra?.date;
     return {
       externalId: job.id,
-      title: job.Posting_Title,
+      // Some titles arrive with HTML codes in them, such as "Hardware &amp; Software".
+      title: htmlToText(job.Posting_Title),
       ...place(job),
       commitment: job.Job_Type || null,
       // False only means "not fully remote": the job could be on site or hybrid.

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { getJson, getText, pause, resetPlatforms } from './http.ts';
+import { getJson, getStream, getText, pause, resetPlatforms } from './http.ts';
 
 beforeEach(() => {
   resetPlatforms();
@@ -50,4 +50,11 @@ test('requests to one platform are spaced out, even across employers', async () 
   vi.stubGlobal('fetch', async () => (times.push(performance.now()), new Response('ok')));
   await Promise.all(['a', 'b', 'c'].map((name) => getText(`https://${name}.platform.test`)));
   expect(times[2]! - times[0]!).toBeGreaterThanOrEqual(75);
+});
+
+test('a refused download is not retried, and the platform is left alone', async () => {
+  const fetch = answers(new Response('', { status: 429 }));
+  await expect(getStream('https://one.platform.test', 'application/xml', 1000)).rejects.toThrow('HTTP 429');
+  await expect(getText('https://two.platform.test')).rejects.toThrow('left alone');
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
