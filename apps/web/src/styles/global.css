@@ -155,6 +155,18 @@ svg { flex: none; }
 .lede h1 { max-width: 20ch; font-size: clamp(1.9rem, 3.6vw, 2.875rem); font-weight: 500; line-height: 1.06; letter-spacing: -0.035em; }
 .lede p { max-width: 58ch; margin-top: 0.9rem; color: var(--ink-15); font-size: 1rem; }
 .lede strong { color: var(--ink); font-weight: 600; }
+.lede { display: flex; align-items: center; justify-content: space-between; gap: 2.5rem; }
+
+/* A row of employer logos beside the headline that drifts slowly from right to left, faded at both ends
+   (components/LogoCloud.astro). The track holds the logos twice and moves by half its width, so the loop
+   is seamless. Each logo carries its own right margin rather than a gap, which keeps the halves equal. */
+.lc { display: none; flex: 0 1 616px; min-width: 0; padding: 4px 0; overflow: hidden; mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent); }
+@media (min-width: 64rem) { .lc { display: block; } }
+.lc-track { display: flex; width: max-content; animation: lc-drift 90s linear infinite; }
+.lc:hover .lc-track { animation-play-state: paused; }
+.lc-track img { flex-shrink: 0; width: 56px; height: 56px; margin-right: 14px; border-radius: 14px; box-shadow: 0 0 0 1px var(--rule); }
+@keyframes lc-drift { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .lc-track { animation: none; } }
 
 /* ---- Filters ---------------------------------------------------------- */
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 1.25rem; border-bottom: 1px solid var(--rule); }

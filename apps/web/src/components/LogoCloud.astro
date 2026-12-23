@@ -1,0 +1,32 @@
+---
+import { slugify } from '@interngate/core';
+
+interface Props {
+  /** Employers to show, most roles first. Only those with a logo are used. */
+  companies: string[];
+}
+
+// A row of employer logos beside the headline that drifts slowly from right to left without end,
+// fading out at both ends. The logos are listed twice, and the track moves by exactly one list's
+// width before it starts again, so the loop has no visible seam. It is plain CSS (styles/global.css).
+const POOL = 36;
+const MIN = 10;
+
+const logos = import.meta.glob<string>('../data/logos/*.png', { eager: true, query: '?url', import: 'default' });
+const { companies } = Astro.props;
+const pool = companies
+  .map((name) => ({ name, src: logos[`../data/logos/${slugify(name)}.png`] }))
+  .filter((logo): logo is { name: string; src: string } => Boolean(logo.src))
+  .slice(0, POOL);
+---
+{
+  pool.length >= MIN && (
+    <div class="lc" aria-hidden="true">
+      <div class="lc-track">
+        {[...pool, ...pool].map((logo) => (
+          <img src={logo.src} alt="" title={logo.name} width="56" height="56" decoding="async" />
+        ))}
+      </div>
+    </div>
+  )
+}

@@ -2,6 +2,7 @@
 import type { SiteData, SiteListing } from '@interngate/core';
 import { age, experience, isFresh, jobPath, pay, place, typeName } from '../lib/format.ts';
 import Crest from './Crest.astro';
+import LogoCloud from './LogoCloud.astro';
 import Pick from './Pick.astro';
 
 type Props = SiteData;
@@ -17,17 +18,21 @@ const counted = (names: string[]) =>
   Object.entries(Object.groupBy(names, (name) => name)).map(([name, all]) => ({ value: name, label: name, count: all!.length }));
 const cityOptions = counted(listings.flatMap((job) => job.cities)).sort((a, b) => b.count - a.count || byName(a.label, b.label));
 const companyOptions = counted(listings.map((job) => job.company)).sort((a, b) => byName(a.label, b.label));
+const busiest = companyOptions.toSorted((a, b) => b.count - a.count || byName(a.label, b.label)).map(({ value }) => value);
 const any = { value: '', label: 'Any' };
 
 const experienceLabel = (job: SiteListing) =>
   experience(job) ?? (job.type === 'internship' ? null : 'Experience not stated');
 ---
 <section class="lede">
-  <h1>Engineering internships &amp; entry-level jobs</h1>
-  <p>
-    <strong>{listings.length} roles</strong>{' at '}{companyOptions.length}{' employers across '}<strong>India</strong>, read
-    from their own career pages every night. You apply on the employer's site.
-  </p>
+  <div class="lede-text">
+    <h1>Engineering internships &amp; entry-level jobs</h1>
+    <p>
+      <strong>{listings.length} roles</strong>{' at '}{companyOptions.length}{' employers across '}<strong>India</strong>, read
+      from their own career pages every night. You apply on the employer's site.
+    </p>
+  </div>
+  <LogoCloud companies={busiest} />
 </section>
 
 <form id="filters" class="tools" role="search">
