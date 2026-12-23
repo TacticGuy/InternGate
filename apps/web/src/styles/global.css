@@ -340,8 +340,12 @@ svg { flex: none; }
 .pane:focus { outline: 0; }
 .pane.is-in { animation: pane-in 0.45s var(--ease-out) both; }
 @keyframes pane-in { from { opacity: 0; transform: translateY(8px); } }
-.pane-full { float: right; margin: 4px 0 0 1rem; color: var(--ink-2); font-size: 0.8125rem; }
-.pane-full:hover { color: var(--ink); }
+.pane-tools { display: flex; gap: 8px; margin-left: auto; }
+.pane-tool { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--rule-2); border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out), scale 0.34s var(--spring-press); }
+.pane-tool:hover { background: var(--fill); color: var(--ink); }
+.pane-tool:active { scale: 0.94; }
+.pane-tool:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+.pane-tool svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pane .job-head h1 { margin-top: 18px; font-size: 1.625rem; line-height: 1.15; letter-spacing: -0.03em; }
 .pane .strip { margin-top: 20px; padding: 14px 16px; gap: 14px 22px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--bg-2); }
 .pane .tabs { display: none; }
