@@ -234,6 +234,20 @@ The site shows 288 after merging repeated postings: Zoho 140, Workable 58, Green
 | Lever board "linkedin" | Not added. None of its postings name LinkedIn. |
 | Staffing agencies in the Workable feed (Weekday AI, Hire Digital, Müller's Solutions, Two95 and others) | Not added. They post for unnamed clients; every role here must come from a named employer. |
 
+**Employers seen on the reference site but missing here, 23 December 2026.** Checked one by one.
+
+| Employer | Verdict |
+|---|---|
+| CloudSEK | Added. Greenhouse board "cloudsek"; 14 of its 17 roles are in India. |
+| Rubrik | Already listed (Greenhouse, 4 roles on the site). |
+| Honeywell, Johnson Controls, Micron | Not usable (see the tables above). |
+| YASH Technologies | Not usable. SAP SuccessFactors, whose robots.txt disallows everything. |
+| PayPal, eSec Forte | Not usable. Their careers sites refuse our crawler (403). |
+| SLB | Not usable. careers.slb.com builds its job list and job pages with scripts; the pages carry no job data. |
+| ETS | Not usable. Its job sites (Pereless, submit4jobs) load jobs only from a private feed. |
+| Datacultr | Not usable. Zimyo job widget; jobs come only from a private feed. |
+| BiteSpeed | Not usable. Its openings are a Notion page drawn by scripts. |
+
 Arm's and Wabtec's terms also bar reproducing site content without permission. The same rule applies as for Zoho: show facts and our own summary, link to the original, and never republish the description.
 
 About 120 Indian companies' sites were tried. Most list no jobs in their sitemap or carry no job data, so smaller Indian employers are still better reached through Zoho Recruit and Workable.

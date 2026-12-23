@@ -62,6 +62,7 @@ export const employers: Employer[] = [
   { name: 'CityGreens', ats: 'zoho', token: 'citygreens.zohorecruit.in/Careers', website: 'citygreens.ai' },
   { name: 'Civica', ats: 'workable', token: 'Civica', website: 'civica.com' },
   { name: 'ClickHouse', ats: 'ashby', token: 'clickhouse', website: 'clickhouse.com' },
+  { name: 'CloudSEK', ats: 'greenhouse', token: 'cloudsek', website: 'cloudsek.com' },
   { name: 'Cloudrho', ats: 'zoho', token: 'cloudrho.zohorecruit.com/Careers', website: 'cloudrho.com' },
   { name: 'Coditas', ats: 'zoho', token: 'coditas.zohorecruit.in/Careers', website: 'coditas.com' },
   { name: 'Cognition', ats: 'ashby', token: 'cognition', website: 'cognition.com' },
