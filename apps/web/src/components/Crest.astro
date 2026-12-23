@@ -8,7 +8,7 @@ interface Props {
 }
 
 // The employer's logo: the icon from its own website, fetched by `npm run logos` (apps/pipeline/src/logos.ts)
-// as a 128px PNG named after the company. Vite bundles each one with a hashed name, so it is cached for good.
+// as a 256px PNG named after the company, sharp on 3x phone screens. Vite bundles each one with a hashed name, so it is cached for good.
 // An employer without a logo gets its initials, on a shade fixed per company.
 const logos = import.meta.glob<string>('../data/logos/*.png', { eager: true, query: '?url', import: 'default' });
 const logoOf = (company: string) => logos[`../data/logos/${slugify(company)}.png`];

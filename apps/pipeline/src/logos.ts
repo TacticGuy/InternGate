@@ -10,18 +10,19 @@ import { OUT } from './site.ts';
 
 // Each employer's logo is the icon its own website shows in browser tabs and on phone home screens.
 // It is read from the site's <link rel="icon"> and <link rel="apple-touch-icon"> tags and its web app manifest,
-// the largest usable one is turned into one 128px PNG, and the site shows that beside the employer's roles.
+// the largest usable one is turned into one 256px PNG, and the site shows that beside the employer's roles.
+// The site draws logos at about 52px, which needs about 156 real pixels on a phone's 3x screen, so 256px stays sharp.
 // When the website blocks automated visits, Google's favicon service supplies the same icon.
-// Icons of GOOD px or more look sharp; some large companies publish nothing over 48px, which is accepted when
-// nothing larger exists. An employer without a confirmed website, or without an icon of LEAST px, keeps its
-// letter badge.
+// Icons of GOOD px or more look sharp. Smaller ones are accepted when nothing larger exists, down to LEAST px;
+// below that, scaling up makes them visibly blurry, so an employer without a confirmed website, or without an
+// icon of LEAST px, keeps its letter badge.
 //
 // Logos are kept in out/logos and copied into the web app, which bundles them. Each is read again
 // after REFRESH_DAYS, and a failure is retried after RETRY_DAYS, so a nightly run fetches almost nothing.
 
-const SIZE = 128;
-const GOOD = 128;
-const LEAST = 48;
+const SIZE = 256;
+const GOOD = 256;
+const LEAST = 64;
 const REFRESH_DAYS = 30;
 const RETRY_DAYS = 7;
 const DAY = 86_400_000;
@@ -38,6 +39,8 @@ interface Entry {
   width?: number;
   /** Why no logo was found. */
   problem?: string;
+  /** The size the logo was saved at; a logo saved at another size is fetched again. */
+  size?: number;
 }
 
 export interface Candidate {
@@ -253,6 +256,7 @@ async function readState(): Promise<Record<string, Entry>> {
 const isDue = (entry: Entry | undefined, website: string, now: number) =>
   !entry ||
   entry.website !== website ||
+  (entry.source !== undefined && entry.size !== SIZE) ||
   now - Date.parse(entry.checkedAt) > (entry.source ? REFRESH_DAYS : RETRY_DAYS) * DAY;
 
 async function main() {
@@ -273,7 +277,7 @@ async function main() {
       const checkedAt = new Date().toISOString();
       if ('png' in result) {
         await writeFile(file, result.png);
-        state[employer.name] = { website, checkedAt, source: result.source, width: result.width };
+        state[employer.name] = { website, checkedAt, source: result.source, width: result.width, size: SIZE };
         console.log(`  ${employer.name}: ${result.width}px from ${result.source}`);
       } else {
         // A logo that worked before is kept until a new one is found.
@@ -288,6 +292,14 @@ async function main() {
   const keep = new Set(employers.filter((employer) => employer.website).map((employer) => logoFile(employer.name)));
   for (const name of await readdir(LOGOS)) if (!keep.has(name)) await rm(new URL(name, LOGOS));
   for (const name of Object.keys(state)) if (!employers.some((employer) => employer.name === name && employer.website)) delete state[name];
+  // A logo kept from an earlier run under an older, lower minimum looks blurry: the letter badge replaces it.
+  for (const [name, entry] of Object.entries(state)) {
+    if (!entry.source || (entry.width ?? 0) >= LEAST) continue;
+    await rm(new URL(logoFile(name), LOGOS), { force: true });
+    delete entry.source;
+    delete entry.width;
+    entry.problem ??= `no icon of at least ${LEAST}px on the website`;
+  }
   await writeFile(STATE, `${JSON.stringify(state, null, 2)}\n`);
 
   // The web app bundles whatever is in its data folder.
