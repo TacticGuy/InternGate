@@ -88,14 +88,15 @@ describe('fromIco', () => {
 });
 
 describe('normalise', () => {
-  it('turns an icon into a 128px square and reports its own width', async () => {
+  it('turns an icon into a 256px square and reports its own width', async () => {
     const logo = await normalise(await glyph(180, '#1d4ed8'));
     expect(logo?.width).toBe(180);
-    expect(await sharp(logo!.png).metadata()).toMatchObject({ width: 128, height: 128 });
+    expect(await sharp(logo!.png).metadata()).toMatchObject({ width: 256, height: 256 });
   });
 
   it('refuses icons too small to look sharp', async () => {
     expect(await normalise(await glyph(32, '#1d4ed8'))).toBeNull();
+    expect(await normalise(await glyph(48, '#1d4ed8'))).toBeNull();
   });
 
   it('refuses a blank square, which is how an unreadable SVG comes out', async () => {
