@@ -3,3 +3,5 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+  # Kept out of search results until launch, even if another site links here (PLAN.md, stage 2).
+  X-Robots-Tag: noindex
