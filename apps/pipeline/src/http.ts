@@ -53,6 +53,22 @@ async function waitForTurn(platform: string) {
  * short waiting time, nothing more is sent to it for the rest of the run.
  */
 export async function getText(url: string, accept = 'text/html'): Promise<string> {
+  return (await get(url, accept)).text();
+}
+
+/** GETs a small file, such as an image, as bytes. Refuses anything over `maxBytes`. Retried as getText is. */
+export async function getBytes(url: string, accept: string, maxBytes = 2_000_000): Promise<Uint8Array> {
+  const res = await get(url, accept);
+  if (Number(res.headers.get('content-length')) > maxBytes) {
+    await res.body?.cancel();
+    throw new Error(`${url} is larger than ${maxBytes} bytes`);
+  }
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.length > maxBytes) throw new Error(`${url} is larger than ${maxBytes} bytes`);
+  return bytes;
+}
+
+async function get(url: string, accept: string): Promise<Response> {
   const platform = platformOf(url);
   for (let attempt = 1; ; attempt++) {
     await waitForTurn(platform);
@@ -63,7 +79,7 @@ export async function getText(url: string, accept = 'text/html'): Promise<string
         headers: { 'user-agent': USER_AGENT, accept },
         signal: AbortSignal.timeout(60_000),
       });
-      if (res.ok) return await res.text();
+      if (res.ok) return res;
       await res.body?.cancel();
       const retryAfter = res.headers.get('retry-after');
       failure = new HttpError(res.status, url, retryAfter);

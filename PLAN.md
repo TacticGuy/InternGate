@@ -345,7 +345,8 @@ Choose one as the headline. I recommend batch-year eligibility: students ask it 
 - Escape all posting text; allow only `http` and `https` apply links.
 - Strict content security policy.
 - Collect only needed data, state retention periods, and provide deletion. Review against India's DPDP Act before accounts launch.
-- Write our own summaries and link to the original posting. Get legal advice on employer logos and reuse of posting text.
+- Write our own summaries and link to the original posting. Get legal advice on reuse of posting text.
+- Employer logos are the icons from employers' own websites, shown only to identify whose role it is. Remove any on request, and get legal advice on logo use before launch.
 
 ## 8. Testing and monitoring
 

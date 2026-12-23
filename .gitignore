@@ -14,3 +14,6 @@ supabase/.branches/
 
 # Written by "npm run survey"
 apps/web/src/data/jobs.json
+
+# Written by "npm run logos"
+apps/web/src/data/logos/
