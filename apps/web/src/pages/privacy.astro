@@ -1,0 +1,66 @@
+---
+import Contact from '../components/Contact.astro';
+import Doc from '../layouts/Doc.astro';
+---
+<Doc
+  title="Privacy"
+  description="What InternGate knows about you: almost nothing. No accounts, no tracking, no cookies of ours."
+  lede="InternGate has no accounts, no forms, no analytics and no advertising. We do not collect information about you."
+  dated
+>
+  <section>
+    <h2>What we collect</h2>
+    <p>
+      Nothing that identifies you. You do not sign up, and the site has no tracking scripts, analytics, advertising or
+      social media buttons. Fonts and company logos are served from our own site, so loading a page does not tell any
+      other company that you visited.
+    </p>
+  </section>
+
+  <section>
+    <h2>What stays in your browser</h2>
+    <p>
+      If you switch between the dark and light themes, your choice is saved in your browser's local storage so the site
+      remembers it. It never leaves your device, and clearing your browser's site data removes it. We set no cookies.
+    </p>
+    <p>
+      Your searches and filters are kept in the page's address, so you can bookmark or share a view. The filtering itself
+      happens in your browser. When a page with that address loads, the address reaches our host like any other web
+      address does (see Hosting below).
+    </p>
+  </section>
+
+  <section>
+    <h2>Hosting</h2>
+    <p>
+      The site is hosted by Cloudflare. Like any web host, Cloudflare handles each request and may keep technical records,
+      such as your IP address and browser type, to deliver the site and protect it from abuse. Cloudflare's use of that
+      information is covered by{' '}
+      <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">its privacy policy</a>.
+    </p>
+  </section>
+
+  <section>
+    <h2>When you apply</h2>
+    <p>
+      Apply buttons take you to the employer's own site. Anything you give there, such as your CV, goes to the employer and
+      is covered by their privacy policy, not ours.
+    </p>
+  </section>
+
+  <section>
+    <h2>Job postings</h2>
+    <p>
+      The listings are built from postings employers publish. We keep the role, the employer, the place and our summary,
+      not information about you or about the people who apply.
+    </p>
+  </section>
+
+  <section>
+    <h2>Changes and contact</h2>
+    <p>
+      If we add anything that collects information, such as accounts or job alerts, we will update this policy before it
+      goes live and change the date above. Questions about privacy: <Contact subject="Privacy" />.
+    </p>
+  </section>
+</Doc>

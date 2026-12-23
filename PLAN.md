@@ -297,7 +297,7 @@ Each stage ends with something that can be tested.
 - Add `JobPosting` data to individual job pages only, and remove it when a role closes. Built; it appears only on roles whose posting has been read. Google asks for the full job description there and we publish only a summary, so check its policy before launch.
 - A closed role's page currently disappears. Before launch, keep its address and show that the role has closed.
 - Create role and city pages only when they have at least 5 live roles, to avoid thin pages.
-- Add About, Privacy, Terms, Contact and removal-request pages, plus light and dark themes.
+- Add About, Privacy, Terms, Contact and removal-request pages, plus light and dark themes. Built: About, Privacy and Terms, with contact and removal requests by email, and both themes. Before launch, set the site's own address in `apps/web/src/lib/site.ts` (the pages say "coming soon" until then) and have a lawyer read Privacy and Terms.
 - **Done when:** largest contentful paint is under 2.5 s on a mid-range phone, the main journeys pass on mobile and desktop, and keyboard navigation works.
 
 ### Stage 3: Accounts, tracker and alerts (weeks 6 to 7)

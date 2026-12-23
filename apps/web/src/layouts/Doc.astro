@@ -1,0 +1,36 @@
+---
+import { day } from '../lib/format.ts';
+import { POLICIES_UPDATED } from '../lib/site.ts';
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  /** One or two sentences under the heading. */
+  lede: string;
+  /** Shows "Last updated" under the heading, for the privacy policy and terms. */
+  dated?: boolean;
+}
+
+const { title, description, lede, dated = false } = Astro.props;
+const pages = [
+  { href: '/about/', label: 'About' },
+  { href: '/privacy/', label: 'Privacy' },
+  { href: '/terms/', label: 'Terms' },
+];
+---
+<Base title={`${title} | InternGate`} description={description}>
+  <article class="doc">
+    <header class="doc-head">
+      <nav class="doc-tabs" aria-label="About InternGate">
+        {pages.map(({ href, label }) => <a href={href} aria-current={label === title ? 'page' : undefined}>{label}</a>)}
+      </nav>
+      <h1>{title}</h1>
+      <p class="doc-lede">{lede}</p>
+      {dated && <p class="doc-date">Last updated <time datetime={POLICIES_UPDATED}>{day(POLICIES_UPDATED)}</time></p>}
+    </header>
+    <div class="doc-body">
+      <slot />
+    </div>
+  </article>
+</Base>

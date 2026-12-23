@@ -1,0 +1,79 @@
+---
+import Contact from '../components/Contact.astro';
+import Doc from '../layouts/Doc.astro';
+import { siteData } from '../lib/site-data.ts';
+
+const listings = siteData?.listings ?? [];
+const employers = new Set(listings.map((job) => job.company)).size;
+---
+<Doc
+  title="About"
+  description="How InternGate finds engineering internships and entry-level jobs in India, and what it does and does not do."
+  lede="InternGate lists engineering internships and entry-level jobs in India, taken straight from employers' own career pages."
+>
+  {
+    listings.length > 0 && (
+      <dl class="doc-facts">
+        <div><dt>Open roles</dt><dd>{listings.length}</dd></div>
+        <div><dt>Employers</dt><dd>{employers}</dd></div>
+        <div><dt>Checked</dt><dd>Every night</dd></div>
+      </dl>
+    )
+  }
+
+  <section>
+    <h2>Where the roles come from</h2>
+    <p>
+      Every night we check the openings each employer publishes, on its own careers site or on the hiring system it uses,
+      such as Greenhouse, Lever, Workday, Ashby, Workable or Zoho Recruit. We read only what is public, and on employers'
+      own careers sites we follow their robots.txt rules.
+    </p>
+    <p>
+      We keep roles in India that are engineering work and either internships or full-time roles asking for less than
+      three years of experience. When an employer takes a posting down, it leaves InternGate at the next check.
+    </p>
+  </section>
+
+  <section>
+    <h2>How each role is summarised</h2>
+    <p>
+      An AI model reads each new posting and writes a short summary in its own words, with the main duties and skills. It
+      also looks for pay, deadline, graduation years, degrees and minimum grades.
+    </p>
+    <p>
+      Each of those facts must come with a quote from the posting, and we check that the quote really appears there. If
+      it does not, or the posting does not say, the role shows "Not stated" rather than a guess. Summaries can still be
+      wrong, so always read the employer's posting before you apply.
+    </p>
+  </section>
+
+  <section>
+    <h2>What InternGate does not do</h2>
+    <ul class="dots">
+      <li>We are not the employer or a recruiter, and we are not connected to the employers we list.</li>
+      <li>We do not take applications. You apply on the employer's own site.</li>
+      <li>We do not charge anyone, and we have no accounts or sign-up.</li>
+    </ul>
+    <p class="doc-warn">
+      No genuine employer asks for money to give you a job or an interview. If anyone does, for a role listed here or
+      anywhere else, do not pay.
+    </p>
+  </section>
+
+  <section>
+    <h2>For employers</h2>
+    <p>
+      We show your logo, taken from your own website, only so readers can see whose role it is. To correct a listing,
+      or to have your roles or your logo removed, write to <Contact subject="Listing request" /> from your company's email
+      address, naming the roles or the company. We act on genuine requests within 7 days.
+    </p>
+  </section>
+
+  <section>
+    <h2>Contact</h2>
+    <p>
+      For anything else, including mistakes you spot in a summary, write to <Contact subject="InternGate" />. See also our{' '}
+      <a href="/privacy/">privacy policy</a> and <a href="/terms/">terms</a>.
+    </p>
+  </section>
+</Doc>

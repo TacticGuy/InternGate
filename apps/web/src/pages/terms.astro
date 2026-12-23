@@ -1,0 +1,76 @@
+---
+import Contact from '../components/Contact.astro';
+import Doc from '../layouts/Doc.astro';
+---
+<Doc
+  title="Terms"
+  description="The terms for using InternGate: what the listings are, what we cannot promise, and how to ask for a change."
+  lede="These terms apply when you use InternGate. They are written to be read, so they are short."
+  dated
+>
+  <section>
+    <h2>1. What InternGate is</h2>
+    <p>
+      InternGate is a free list of engineering internships and entry-level jobs in India, gathered from postings that
+      employers publish. You can use it without an account. By using it, you agree to these terms.
+    </p>
+  </section>
+
+  <section>
+    <h2>2. The listings may be wrong</h2>
+    <p>
+      We check every listing each night and check the facts we show against the posting, but we cannot promise that a
+      role is still open or that its details are complete or correct. Summaries are written by an AI model and can contain
+      mistakes. The employer's posting is what counts: read it before you apply, and rely on it over anything shown here.
+    </p>
+  </section>
+
+  <section>
+    <h2>3. We are not the employer</h2>
+    <p>
+      We are not connected to the employers we list, we do not recruit for them, and we have no say in who they hire.
+      Applying happens on the employer's site, under the employer's own terms. Never pay anyone to get a job or an
+      interview, whoever they say they are.
+    </p>
+  </section>
+
+  <section>
+    <h2>4. Names and logos</h2>
+    <p>
+      Company names and logos belong to their owners. We show them only to identify whose role a listing is. Showing them
+      does not mean the company endorses InternGate, or that we endorse the company.
+    </p>
+  </section>
+
+  <section>
+    <h2>5. Corrections and removal</h2>
+    <p>
+      If a listing is wrong, or an employer wants its roles or logo taken down, write to{' '}
+      <Contact subject="Listing request" />. We act on genuine requests within 7 days.
+    </p>
+  </section>
+
+  <section>
+    <h2>6. Using the site fairly</h2>
+    <p>
+      Please do not try to break the site's security, or send so many requests that it slows down for others. Our own
+      summaries and design are ours, while the postings themselves belong to the employers who wrote them.
+    </p>
+  </section>
+
+  <section>
+    <h2>7. No guarantees</h2>
+    <p>
+      The site is provided as it is, free of charge. As far as the law allows, we are not responsible for any loss that
+      comes from relying on a listing, from applying for a role, or from the site being unavailable.
+    </p>
+  </section>
+
+  <section>
+    <h2>8. Changes</h2>
+    <p>
+      We may update these terms, and the date at the top will change when we do. These terms are governed by the laws of
+      India. Questions: <Contact subject="Terms" />.
+    </p>
+  </section>
+</Doc>
