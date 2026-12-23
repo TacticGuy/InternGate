@@ -219,6 +219,21 @@ The site shows 288 after merging repeated postings: Zoho 140, Workable 58, Green
 | Salesforce, Dell, HP, Honeywell, TI, Applied Materials, Johnson Controls, Siemens, KLA, American Express, Lowe's, Nokia, Carrier, BMS | Not usable. No job sitemap that the connector can read, or robots.txt blocks it. |
 | Stryker, Equinix | Ask first. Eightfold sites, like Qualcomm above. |
 
+**Major employers, 23 December 2026.** Checked which hiring system each uses, from its careers page, then tried Greenhouse, Lever and Ashby board names.
+
+| Employer | Verdict |
+|---|---|
+| Tekion, Glean, Harness, plus 12 found by searching for Bengaluru job boards (Enterpret, AiPrise, Stable Money, SAFE Security, Doxel, Cambium Networks, Zeta Global, 100ms, Acceldata, ValGenesis, CommerceIQ, Karat) | Added. Open feeds; each board checked against its own postings and the company's website. |
+| Unacademy, upGrad, Rapido, CleverTap | Not usable. Darwinbox: no robots.txt, no job sitemap, jobs come only from a private feed. |
+| Google | Not usable. Its robots.txt allows job pages, but they carry no JobPosting data and links do not name the place: 2,713 pages to open for a few Indian roles. |
+| BrowserStack, Postman, Sprinklr, Uniphore, Fractal | Not usable. Workday (see above). |
+| Freshworks | Not usable. SmartRecruiters (see above). |
+| Icertis | Not usable. Oracle Cloud. |
+| Flipkart, Swiggy, PhonePe, Myntra, Zepto, Dream Sports, Urban Company, MakeMyTrip, ShareChat, Zoho and about 20 other Indian companies | Unknown. Their careers pages load jobs with scripts from systems the page does not name. Check each by hand in a browser. |
+| Cloudflare, Dropbox, Pinterest, Reddit, Intercom | Not added. Their boards list no roles in India. |
+| Lever board "linkedin" | Not added. None of its postings name LinkedIn. |
+| Staffing agencies in the Workable feed (Weekday AI, Hire Digital, Müller's Solutions, Two95 and others) | Not added. They post for unnamed clients; every role here must come from a named employer. |
+
 Arm's and Wabtec's terms also bar reproducing site content without permission. The same rule applies as for Zoho: show facts and our own summary, link to the original, and never republish the description.
 
 About 120 Indian companies' sites were tried. Most list no jobs in their sitemap or carry no job data, so smaller Indian employers are still better reached through Zoho Recruit and Workable.
