@@ -37,9 +37,13 @@ if (!options['dry-run']) {
   let failed = 0;
   let stopped: Error | undefined;
 
-  // One write at a time, so two of them cannot mix.
+  // One write at a time, so two of them cannot mix. The site is updated too, so each reading shows as soon as it is done.
   let saving = Promise.resolve();
-  const save = () => (saving = saving.then(() => writeDetails(details)));
+  const save = () =>
+    (saving = saving.then(async () => {
+      await writeDetails(details);
+      await writeSiteData(toSiteData(boards, checkedAt, details));
+    }));
 
   const work = async () => {
     for (let next = queue.shift(); next && !stopped; next = queue.shift()) {
