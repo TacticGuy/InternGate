@@ -52,3 +52,18 @@ test('there is no search record when a required field is unknown', () => {
   expect(jobPosting({ ...job, postedAt: null })).toBeNull();
   expect(jobPosting({ ...job, cities: [] })).toBeNull();
 });
+
+test('ages are short and badges are stable', async () => {
+  const { age, initials, tone } = await import('./format.ts');
+  const now = Date.parse('2026-12-23T12:00:00Z');
+  expect(age('2026-12-23T11:30:00Z', now)).toBe('Just now');
+  expect(age('2026-12-23T07:00:00Z', now)).toBe('5h');
+  expect(age('2026-12-20T12:00:00Z', now)).toBe('3d');
+  expect(age('2026-12-02T12:00:00Z', now)).toBe('3w');
+  expect(age('2026-08-23T12:00:00Z', now)).toBe('4mo');
+  expect(initials('GE Vernova')).toBe('GV');
+  expect(initials('Arm')).toBe('AR');
+  expect(initials('A2MAC1')).toBe('A2');
+  expect(tone('Synopsys')).toBe(tone('Synopsys'));
+  expect(tone('Synopsys')).toBeLessThan(6);
+});

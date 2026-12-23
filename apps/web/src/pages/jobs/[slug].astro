@@ -1,5 +1,6 @@
 ---
 import type { SiteListing } from '@interngate/core';
+import Crest from '../../components/Crest.astro';
 import Base from '../../layouts/Base.astro';
 import { day, experience, pay, place, typeName } from '../../lib/format.ts';
 import { jobPosting } from '../../lib/job-posting.ts';
@@ -27,100 +28,161 @@ const posting = jobPosting(job);
 // The filter reads years separately. When the two disagree, the quote would contradict the number.
 const stated = details?.experienceYears;
 const experienceQuote = stated?.value.min === job.minYears ? stated?.quote : undefined;
+const others = atCompany - 1;
+const companyHref = `/?${new URLSearchParams({ company: job.company })}`;
 
 interface Fact {
   name: string;
   value: string | null;
   quote?: string | undefined;
 }
-const facts: Fact[] = [
+/** The strip under the title: what everyone checks first. */
+const strip: Fact[] = [
+  { name: 'Location', value: place(job) },
   { name: 'Type', value: typeName(job) },
-  { name: 'Place', value: place(job) },
-  { name: 'Experience', value: experience(job), quote: experienceQuote },
-  // Until the posting has been read, "Not stated" would be a guess, so these are left out.
-  ...(details
-    ? [
-        { name: 'Pay', value: details.pay && pay(details.pay.value), quote: details.pay?.quote },
-        {
-          name: 'Graduation year',
-          value: details.graduationYears && details.graduationYears.value.join(', '),
-          quote: details.graduationYears?.quote,
-        },
-        { name: 'Degree', value: details.degrees && details.degrees.value.join(', '), quote: details.degrees?.quote },
-        {
-          name: 'Minimum CGPA',
-          value: details.minCgpa && `${details.minCgpa.value} out of 10`,
-          quote: details.minCgpa?.quote,
-        },
-        { name: 'Apply by', value: details.deadline && day(details.deadline.value), quote: details.deadline?.quote },
-      ]
-    : []),
+  { name: 'Experience', value: experience(job) },
+  ...(details ? [{ name: job.type === 'internship' ? 'Stipend' : 'Pay', value: details.pay && pay(details.pay.value) }] : []),
   { name: 'Posted', value: job.postedAt && day(job.postedAt) },
+];
+// Until the posting has been read, "Not stated" would be a guess, so these are left out.
+const requirements: Fact[] = details
+  ? [
+      { name: 'Experience', value: experience(job), quote: experienceQuote },
+      {
+        name: 'Graduation year',
+        value: details.graduationYears && details.graduationYears.value.join(', '),
+        quote: details.graduationYears?.quote,
+      },
+      { name: 'Degree', value: details.degrees && details.degrees.value.join(', '), quote: details.degrees?.quote },
+      {
+        name: 'Minimum CGPA',
+        value: details.minCgpa && `${details.minCgpa.value} out of 10`,
+        quote: details.minCgpa?.quote,
+      },
+      { name: 'Pay', value: details.pay && pay(details.pay.value), quote: details.pay?.quote },
+      { name: 'Apply by', value: details.deadline && day(details.deadline.value), quote: details.deadline?.quote },
+    ]
+  : [];
+const sections = [
+  { id: 'overview', label: 'Overview' },
+  ...(details && details.duties.length ? [{ id: 'responsibilities', label: 'Responsibilities' }] : []),
+  ...(details ? [{ id: 'requirements', label: 'Requirements' }] : []),
+  { id: 'apply', label: 'How to apply' },
 ];
 ---
 <Base
   title={`${job.title} at ${job.company} | InternGate`}
   description={details?.summary ?? `${typeName(job)} role at ${job.company}. ${place(job)}.`}
 >
-  <article class="job">
-    <nav><a href="/">All roles</a></nav>
-    <h1>{job.title}</h1>
-    <p class="company">{job.company}</p>
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <a href={companyHref}>{job.company}</a>
+    <span aria-current="page">{job.title}</span>
+  </nav>
 
-    <div class="apply">
-      <a class="button" href={job.url} target="_blank" rel="noopener noreferrer">
-        Apply on the employer's site<span class="sr-only"> (opens in a new tab)</span>
+  <article class="job" data-pane>
+    <header class="job-head">
+      <div class="job-co">
+        <Crest company={job.company} size="large" />
+        <span class="co-name">{job.company}</span>
+        {others > 0 && <a class="co-more" href={companyHref}>{others} other open {others === 1 ? 'role' : 'roles'}</a>}
+      </div>
+      <h1>{job.title}</h1>
+    </header>
+
+    <dl class="strip">
+      {
+        strip.map(({ name, value }) => (
+          <div>
+            <dt>{name}</dt>
+            <dd class:list={{ unstated: !value }}>{value ?? 'Not stated'}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    {
+      details && details.skills.length > 0 && (
+        <div class="skills-line">
+          <h2>Skills</h2>
+          <ul class="chips">{details.skills.map((skill) => <li class="chip">{skill}</li>)}</ul>
+        </div>
+      )
+    }
+
+    <div class="job-acts">
+      <a class="go big" href={job.url} target="_blank" rel="noopener noreferrer">
+        Apply<span class="sr-only"> on the employer's site (opens in a new tab)</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </a>
+      {others > 0 && <a class="alt big" href={companyHref}>All roles at {job.company}</a>}
     </div>
 
-    <section>
-      <h2>At a glance</h2>
-      <dl class="glance">
+    <nav class="tabs" aria-label="Sections">
+      {sections.map(({ id, label }) => <a href={`#${id}`}>{label}</a>)}
+    </nav>
+
+    <section id="overview" class="sec">
+      <h2>Overview</h2>
+      <div>
         {
-          facts.map(({ name, value, quote }) => (
-            <div>
-              <dt>{name}</dt>
-              <dd class:list={{ unstated: !value }}>
-                {value ?? 'Not stated'}
-                {value && quote && <q>{quote}</q>}
-              </dd>
-            </div>
-          ))
+          details ? (
+            <>
+              <p class="summary">{details.summary}</p>
+              <p class="note">
+                Summarised by AI from {job.company}'s posting. Words in quotation marks are the employer's own. The
+                posting itself is the source of truth, so check it before you apply.
+              </p>
+            </>
+          ) : (
+            <p class="summary">We have not summarised this role yet. The employer's page has the full description.</p>
+          )
         }
-      </dl>
+      </div>
     </section>
 
     {
-      details ? (
-        <section>
-          <h2>About the role</h2>
-          <p>{details.summary}</p>
-          {details.duties.length > 0 && (
-            <>
-              <h3>What you would do</h3>
-              <ul>{details.duties.map((duty) => <li>{duty}</li>)}</ul>
-            </>
-          )}
-          {details.skills.length > 0 && (
-            <>
-              <h3>Skills asked for</h3>
-              <ul class="skills">{details.skills.map((skill) => <li>{skill}</li>)}</ul>
-            </>
-          )}
-          <p class="note">
-            Summarised by AI from the employer's posting. Words in quotation marks are the employer's own. Check the full
-            posting before you apply.
-          </p>
-        </section>
-      ) : (
-        <section>
-          <h2>About the role</h2>
-          <p>We have not summarised this role yet. The employer's page has the full description.</p>
+      details && details.duties.length > 0 && (
+        <section id="responsibilities" class="sec">
+          <h2>Responsibilities</h2>
+          <ul class="dots">{details.duties.map((duty) => <li>{duty}</li>)}</ul>
         </section>
       )
     }
 
-    {atCompany > 1 && <p><a href={`/?${new URLSearchParams({ company: job.company })}`}>See all {atCompany} roles at {job.company}</a></p>}
+    {
+      details && (
+        <section id="requirements" class="sec">
+          <h2>Requirements</h2>
+          <div>
+            <dl class="reqs">
+              {requirements.map(({ name, value, quote }) => (
+                <div>
+                  <dt>{name}</dt>
+                  <dd class:list={{ unstated: !value }}>
+                    {value ?? 'Not stated'}
+                    {value && quote && <q>{quote}</q>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p class="note">What the posting states about who can apply. Read the posting for its full list.</p>
+          </div>
+        </section>
+      )
+    }
+
+    <section id="apply" class="sec">
+      <h2>How to apply</h2>
+      <div>
+        <p>
+          Apply on {job.company}'s own site. InternGate links to the posting and never asks you for money or documents.
+        </p>
+        <a class="go" href={job.url} target="_blank" rel="noopener noreferrer">
+          Open the posting<span class="sr-only"> (opens in a new tab)</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+        </a>
+      </div>
+    </section>
   </article>
   {posting && <script is:inline type="application/ld+json" set:html={posting} />}
 </Base>

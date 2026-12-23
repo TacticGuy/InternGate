@@ -1,0 +1,52 @@
+---
+interface Option {
+  value: string;
+  label: string;
+  count?: number;
+}
+
+interface Props {
+  name: string;
+  label: string;
+  options: Option[];
+  /** Adds a search box to the menu, for long lists. */
+  searchable?: boolean;
+}
+
+// A dropdown in the site's own style. The hidden <select> holds the value, so the form reads it as usual;
+// src/scripts/pick.ts makes the button and menu work.
+const { name, label, options, searchable = false } = Astro.props;
+const id = `pick-${name}`;
+---
+<div class="pick" data-pick>
+  <select name={name} hidden tabindex="-1" aria-hidden="true">
+    {options.map(({ value, label }) => <option value={value}>{label}</option>)}
+  </select>
+  <button type="button" class="pick-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls={id}>
+    <span class="pick-label">{label}</span>
+    <span class="pick-value">{options[0]!.label}</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+  </button>
+  <div class="pick-menu" id={id} hidden>
+    {
+      searchable && (
+        <label class="pick-find">
+          <span class="sr-only">Search {label.toLowerCase()}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input type="search" placeholder={`Search ${label.toLowerCase()}`} autocomplete="off" />
+        </label>
+      )
+    }
+    <ul role="listbox" aria-label={label} tabindex="-1">
+      {
+        options.map(({ value, label }, index) => (
+          <li role="option" id={`${id}-${index}`} data-value={value} aria-selected={index === 0 ? 'true' : 'false'}>
+            <span>{label}</span>
+            {options[index]!.count !== undefined && <b>{options[index]!.count}</b>}
+          </li>
+        ))
+      }
+    </ul>
+    <p class="pick-none" hidden>Nothing matches.</p>
+  </div>
+</div>

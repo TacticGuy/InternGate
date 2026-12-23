@@ -6,13 +6,14 @@ import { siteData } from '../lib/site-data.ts';
 <Base
   title="InternGate: engineering internships and entry-level jobs in India"
   description="Engineering internships and entry-level jobs in India, taken from employers' own career pages."
+  current="jobs"
 >
   {
     siteData ? (
       <JobBoard {...siteData} />
     ) : (
-      <section class="intro">
-        <h1>Engineering internships and first jobs in India</h1>
+      <section class="plain">
+        <h1>Engineering internships &amp; entry-level jobs</h1>
         <p>No listings have been loaded yet. Run <code>npm run survey</code>, then reload this page.</p>
       </section>
     )

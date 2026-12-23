@@ -1,0 +1,28 @@
+---
+import { slugify } from '@interngate/core';
+import { initials, tone } from '../lib/format.ts';
+
+interface Props {
+  company: string;
+  size?: 'small' | 'large';
+}
+
+// The employer's logo: the icon from its own website, fetched by `npm run logos` (apps/pipeline/src/logos.ts)
+// as a 128px PNG named after the company. Vite bundles each one with a hashed name, so it is cached for good.
+// An employer without a logo gets its initials, on a shade fixed per company.
+const logos = import.meta.glob<string>('../data/logos/*.png', { eager: true, query: '?url', import: 'default' });
+const logoOf = (company: string) => logos[`../data/logos/${slugify(company)}.png`];
+
+const { company, size = 'small' } = Astro.props;
+const logo = logoOf(company);
+const pixels = size === 'large' ? 56 : 52;
+---
+{
+  logo ? (
+    <span class:list={['crest', 'has-logo', size]} aria-hidden="true">
+      <img src={logo} alt="" width={pixels} height={pixels} loading="lazy" decoding="async" />
+    </span>
+  ) : (
+    <span class:list={['crest', `tone-${tone(company)}`, size]} aria-hidden="true">{initials(company)}</span>
+  )
+}
