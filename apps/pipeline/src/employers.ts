@@ -41,6 +41,7 @@ export const employers: Employer[] = [
   { name: 'Astrome Technologies', ats: 'workable', token: 'Astrome Technologies', website: 'astrome.co' },
   { name: 'Atlan', ats: 'ashby', token: 'atlan', website: 'atlan.com' },
   { name: 'Babcock Power', ats: 'workable', token: 'Babcock Power APAC Pvt. Ltd.', website: 'babcockpower.com' },
+  { name: 'BD', ats: 'careers-page', token: 'jobs.bd.com/sitemap.xml', website: 'bd.com' },
   { name: 'Binary Web Solutions', ats: 'zoho', token: 'career.zohorecruit.com/Careers', website: 'binaryic.com' },
   { name: 'Black Duck', ats: 'greenhouse', token: 'blackduck', website: 'blackduck.com' },
   { name: 'Blue Altair', ats: 'workable', token: 'Blue Altair', website: 'bluealtair.com' },

@@ -201,6 +201,24 @@ The site shows 288 after merging repeated postings: Zoho 140, Workable 58, Green
 | Cognizant, Danfoss, SAP, ServiceNow, Thales, Volvo, Wipro | Do not use. They refused our requests. |
 | Webkul | Not added. Its pages say every role closed on 30 November 2026. |
 
+**Workday employers through their own careers sites, 23 December 2026.** Workday sites answered `curl` but refused our pipeline's requests (Node) with HTTP 429 at once, the same crawler name and pages seconds apart. Their Cloudflare front end turns away the program, not the rate, which probably explains December too. We do not get round that by imitating another program. Instead we checked large Workday employers' own careers sites from Node, like the pipeline, and read their terms.
+
+| Employer | Verdict |
+|---|---|
+| BD | Added. Terms only restrict copying content (same rule as Arm and Wabtec). Its 25 Indian roles today are sales, medical or senior, so none are listed yet. |
+| RTX | Cleared, not added yet. Terms only restrict reproducing content. Its job list is split across 7 sitemap files and its links do not name the place, so the connector first needs to follow sitemap indexes, and would open many pages for each Indian role. |
+| Adobe | Do not use. Its terms forbid data mining and scraping. |
+| Mastercard | Do not use. Its terms forbid using automated systems to access the site. |
+| HPE | Do not use. Its acceptable use policy bars bots and spiders without written permission. |
+| GE HealthCare | Do not use. Its terms forbid systematically extracting data and allow links only to its home page. |
+| AstraZeneca | Do not use. Its terms allow links only to its home page. |
+| Thermo Fisher | Do not use. Its terms forbid deep linking. |
+| Philips, Unilever, Chevron | Unknown. Their careers sites work, but their terms pages refuse automated readers. Read them by hand before adding. |
+| Walmart, GE Aerospace | Not usable. Their job pages carry no JobPosting data. |
+| Caterpillar, Lilly | Not usable. They refused our requests. |
+| Salesforce, Dell, HP, Honeywell, TI, Applied Materials, Johnson Controls, Siemens, KLA, American Express, Lowe's, Nokia, Carrier, BMS | Not usable. No job sitemap that the connector can read, or robots.txt blocks it. |
+| Stryker, Equinix | Ask first. Eightfold sites, like Qualcomm above. |
+
 Arm's and Wabtec's terms also bar reproducing site content without permission. The same rule applies as for Zoho: show facts and our own summary, link to the original, and never republish the description.
 
 About 120 Indian companies' sites were tried. Most list no jobs in their sitemap or carry no job data, so smaller Indian employers are still better reached through Zoho Recruit and Workable.
