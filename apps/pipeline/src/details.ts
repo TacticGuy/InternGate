@@ -73,14 +73,56 @@ const CONTEXT = 8192;
 
 const LOCAL_MODEL = 'qwen3:8b';
 
+/** How long one answer may take. Without a graphics card, as on GitHub's computers, it needs far longer. */
+const WAIT_SECONDS = Number(process.env.OLLAMA_WAIT_SECONDS ?? 280);
+
+interface OllamaEnd {
+  content: string;
+  done_reason: string;
+  prompt_eval_count: number;
+  eval_count: number;
+}
+
+/**
+ * Puts Ollama's streamed answer back together. Streaming matters: Node gives up on a reply that sends nothing for
+ * 5 minutes, and without a graphics card a whole answer takes longer than that. Null when the stream ended early.
+ */
+export async function joinStream(chunks: AsyncIterable<Uint8Array | string>): Promise<OllamaEnd | null> {
+  const decoder = new TextDecoder();
+  let rest = '';
+  let content = '';
+  let end: OllamaEnd | null = null;
+  const take = (line: string) => {
+    if (!line.trim()) return;
+    const part = JSON.parse(line);
+    if (part.error) throw new Error(`Ollama: ${part.error}`);
+    content += part.message?.content ?? '';
+    if (part.done) end = { ...part, content };
+  };
+  for await (const chunk of chunks) {
+    rest += typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true });
+    const lines = rest.split('\n');
+    rest = lines.pop()!;
+    lines.forEach(take);
+  }
+  take(rest);
+  return end;
+}
+
 /** Null when the model was cut off before it finished. */
 async function askOllama(text: string, think: boolean) {
+  const signal = AbortSignal.timeout(WAIT_SECONDS * 1000);
+  const failed = (error: Error): never => {
+    if (signal.aborted) throw new Error(`no answer within ${WAIT_SECONDS} seconds`);
+    if (error instanceof TypeError) throw new CannotRead('Ollama stopped running.');
+    throw error;
+  };
   const response = await fetch(`${process.env.OLLAMA_URL}/api/chat`, {
     method: 'POST',
-    signal: AbortSignal.timeout(280_000),
+    signal,
     body: JSON.stringify({
       model: LOCAL_MODEL,
-      stream: false,
+      stream: true,
       think,
       format: answerFormat.schema,
       // A normal answer takes about 1,000 tokens with its thinking. The limit stops one that goes round in circles.
@@ -90,17 +132,14 @@ async function askOllama(text: string, think: boolean) {
         { role: 'user', content: text },
       ],
     }),
-  }).catch((error: Error) => {
-    if (error.name === 'TimeoutError') throw new Error('no answer within 280 seconds');
-    throw new CannotRead('Ollama stopped running.');
-  });
-  const body = await response.json();
+  }).catch(failed);
   if (response.status === 404) throw new CannotRead(`The model is missing. Run: ollama pull ${LOCAL_MODEL}`);
-  if (!response.ok) throw new Error(`Ollama answered ${response.status}: ${body.error}`);
-  if (body.done_reason !== 'stop' || body.prompt_eval_count + body.eval_count >= CONTEXT) return null;
+  if (!response.ok) throw new Error(`Ollama answered ${response.status}: ${(await response.json()).error}`);
+  const end = await joinStream(response.body!).catch(failed);
+  if (!end || end.done_reason !== 'stop' || end.prompt_eval_count + end.eval_count >= CONTEXT) return null;
   return {
-    answer: JSON.parse(body.message.content) as unknown,
-    tokens: { input: body.prompt_eval_count as number, output: body.eval_count as number },
+    answer: JSON.parse(end.content) as unknown,
+    tokens: { input: end.prompt_eval_count, output: end.eval_count },
   };
 }
 
