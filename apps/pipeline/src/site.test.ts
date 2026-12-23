@@ -1,7 +1,7 @@
 import type { JobDetails, RawJob } from '@interngate/core';
 import { expect, test } from 'vitest';
 import { detailsKey, readers } from './details.ts';
-import { toSiteData, type BoardResult } from './site.ts';
+import { keepLastGood, publishProblem, toSiteData, type BoardResult } from './site.ts';
 
 const CHECKED = '2026-12-13T00:00:00.000Z';
 const job = (over: Partial<RawJob> = {}): RawJob => ({
@@ -46,4 +46,29 @@ test('a role is dropped when its details show 3 or more years, or a deadline tha
   expect(list([job()], { experienceYears: { value: { min: 3, max: null }, quote: 'x' } })).toEqual([]);
   expect(list([job()], { deadline: { value: '2026-12-12', quote: 'x' } })).toEqual([]);
   expect(list([job()], { deadline: { value: '2026-12-13', quote: 'x' } })).toHaveLength(1);
+});
+
+test('a board that fails keeps its last good copy for three days, then is taken down', () => {
+  const last: BoardResult = { ...board(job()), fetchedAt: '2026-12-10T00:00:00.000Z' };
+  const failed: BoardResult = { ...board(), complete: false, error: 'HTTP 503' };
+  const kept = keepLastGood([failed], [last], CHECKED, new Date('2026-12-12T23:00:00Z'));
+  expect(kept[0]).toMatchObject({ jobs: last.jobs, complete: false, error: 'HTTP 503', fetchedAt: last.fetchedAt });
+  expect(keepLastGood([failed], [last], CHECKED, new Date('2026-12-13T01:00:00Z'))[0]!.jobs).toEqual([]);
+  // Copies saved before boards had a date use the date of the whole file.
+  const undated = keepLastGood([failed], [board(job())], '2026-12-12T00:00:00.000Z', new Date('2026-12-13T00:00:00Z'));
+  expect(undated[0]!.jobs).toHaveLength(1);
+});
+
+test('a board that loads, or never loaded before, is left as it is', () => {
+  const fresh = { ...board(job({ externalId: '2' })), fetchedAt: CHECKED };
+  const failed: BoardResult = { ...board(), token: 'other', complete: false, error: 'HTTP 503' };
+  expect(keepLastGood([fresh, failed], [board(job())], CHECKED, new Date(CHECKED))).toEqual([fresh, failed]);
+});
+
+test('a site that lost too many roles at once is held back', () => {
+  const site = (n: number) => ({ checkedAt: CHECKED, listings: Array.from({ length: n }, () => list([job()])[0]!) });
+  expect(publishProblem(site(300), null)).toBeNull();
+  expect(publishProblem(site(220), 300)).toBeNull();
+  expect(publishProblem(site(200), 300)).toMatch(/drop from 300 roles to 200/);
+  expect(publishProblem(site(0), null)).toMatch(/no roles/);
 });

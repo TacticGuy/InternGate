@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "survey": "node src/survey.ts",
-    "enrich": "node --env-file-if-exists=../../.env src/enrich.ts"
+    "enrich": "node --env-file-if-exists=../../.env src/enrich.ts",
+    "check-site": "node src/check-site.ts"
   },
   "devDependencies": {
     "@types/html-to-text": "^9.0.4"

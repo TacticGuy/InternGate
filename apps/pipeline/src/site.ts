@@ -9,9 +9,28 @@ import { judge, TOO_MANY_YEARS } from './filter.ts';
 export const OUT = new URL('../out/', import.meta.url);
 export const BOARDS = new URL('boards.json', OUT);
 const DETAILS = new URL('details.json', OUT);
-const SITE_DATA = new URL('../../web/src/data/jobs.json', import.meta.url);
+export const SITE_DATA = new URL('../../web/src/data/jobs.json', import.meta.url);
 
-export type BoardResult = Employer & Board & { error?: string };
+/** `fetchedAt` is when the board was last read in full; older copies lack it. */
+export type BoardResult = Employer & Board & { error?: string; fetchedAt?: string };
+
+/** How long a board that cannot be read keeps showing its last good copy. After that its roles are taken down. */
+export const KEEP_FAILED_DAYS = 3;
+
+/**
+ * A board that fails to load keeps its last good copy for a few days, so one bad night does not empty it.
+ * `previousAt` stands in for `fetchedAt` on copies saved before it existed.
+ */
+export function keepLastGood(fresh: BoardResult[], previous: BoardResult[], previousAt: string, now: Date): BoardResult[] {
+  const oldest = now.getTime() - KEEP_FAILED_DAYS * 24 * 60 * 60 * 1000;
+  return fresh.map((board) => {
+    if (!board.error) return board;
+    const last = previous.find((b) => b.ats === board.ats && b.token === board.token);
+    const lastAt = last?.fetchedAt ?? previousAt;
+    if (!last?.jobs.length || Date.parse(lastAt) < oldest) return board;
+    return { ...board, jobs: last.jobs, unreadable: last.unreadable, complete: false, fetchedAt: lastAt };
+  });
+}
 
 export const readBoards = async (): Promise<BoardResult[]> => JSON.parse(await readFile(BOARDS, 'utf8'));
 
@@ -25,6 +44,19 @@ export async function readDetails(): Promise<SavedDetails> {
 }
 
 export const writeDetails = (details: SavedDetails) => writeFile(DETAILS, JSON.stringify(details));
+
+/** Postings the AI could not read, by `detailsKey`, with the number of runs that failed on each. */
+export type Failures = Record<string, number>;
+const FAILURES = new URL('failures.json', OUT);
+/** A posting that failed on this many runs is skipped until it changes, so it cannot use up every night. */
+export const GIVE_UP_AFTER = 2;
+
+export const readFailures = (): Promise<Failures> =>
+  readFile(FAILURES, 'utf8').then(JSON.parse, (error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return {};
+    throw error;
+  });
+export const writeFailures = (failures: Failures) => writeFile(FAILURES, JSON.stringify(failures));
 
 export async function writeSiteData(data: SiteData): Promise<void> {
   await mkdir(new URL('.', SITE_DATA), { recursive: true });
@@ -86,3 +118,15 @@ export const toSiteData = (boards: BoardResult[], checkedAt: string, details: Sa
   checkedAt,
   listings: pickListings(boards, checkedAt, details).map(({ listing }) => listing),
 });
+
+/** How much smaller the site may get in one run before it is held back. Sites rarely lose this many roles overnight. */
+export const MOST_LOST = 0.3;
+
+/** Why the site should not be published, or null when it looks sound. `last` is the count last published. */
+export function publishProblem(site: SiteData, last: number | null): string | null {
+  const now = site.listings.length;
+  if (!now) return 'The site has no roles.';
+  if (last !== null && now < last * (1 - MOST_LOST))
+    return `The site would drop from ${last} roles to ${now}. Check the survey's failures before publishing.`;
+  return null;
+}

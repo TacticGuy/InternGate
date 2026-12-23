@@ -8,15 +8,18 @@ import { parseArgs } from 'node:util';
 import { connectors } from './connectors/index.ts';
 import { employers } from './employers.ts';
 import { judge, rejectListing } from './filter.ts';
-import { BOARDS, OUT, readBoards, readDetails, toSiteData, writeSiteData, type BoardResult } from './site.ts';
+import { BOARDS, keepLastGood, KEEP_FAILED_DAYS, OUT, readBoards, readDetails, toSiteData, writeSiteData, type BoardResult } from './site.ts';
 
 
 const { values: options } = parseArgs({ options: { cached: { type: 'boolean' }, ats: { type: 'string' } } });
 if (options.ats && !(options.ats in connectors)) throw new Error(`Unknown ATS: ${options.ats}`);
 
 async function fetchBoards(): Promise<BoardResult[]> {
+  const now = new Date();
   const chosen = employers.filter((e) => !options.ats || e.ats === options.ats);
-  const unchanged = options.ats ? (await readBoards()).filter((b) => b.ats !== options.ats) : [];
+  const previous = await readBoards().catch(() => []);
+  const previousAt = await stat(BOARDS).then((s) => s.mtime.toISOString(), () => now.toISOString());
+  const unchanged = options.ats ? previous.filter((b) => b.ats !== options.ats) : [];
   // One request at a time per ATS; different ATSs run side by side.
   const groups = Object.values(Object.groupBy(chosen, (e) => e.ats));
   const results = await Promise.all(
@@ -24,7 +27,8 @@ async function fetchBoards(): Promise<BoardResult[]> {
       const done: BoardResult[] = [];
       for (const employer of group ?? []) {
         try {
-          done.push({ ...employer, ...(await connectors[employer.ats](employer.token, (l) => !rejectListing(l))) });
+          const board = await connectors[employer.ats](employer.token, (l) => !rejectListing(l));
+          done.push({ ...employer, ...board, fetchedAt: now.toISOString() });
         } catch (error) {
           done.push({ ...employer, jobs: [], unreadable: 0, complete: false, error: (error as Error).message });
         }
@@ -33,7 +37,7 @@ async function fetchBoards(): Promise<BoardResult[]> {
     }),
   );
   await mkdir(OUT, { recursive: true });
-  const boards = [...unchanged, ...results.flat()];
+  const boards = [...unchanged, ...keepLastGood(results.flat(), previous, previousAt, now)];
   await writeFile(BOARDS, JSON.stringify(boards));
   return boards;
 }
@@ -75,5 +79,10 @@ console.log(`  Internships: ${internships}`);
 console.log(`  Full-time, under 3 years stated: ${kept.length - internships - unstated}`);
 console.log(`  Full-time, experience not stated: ${unstated}`);
 console.log(`Given to the site: ${site.listings.length}, after merging repeated postings`);
-for (const board of failed) console.error(`FAILED ${board.name} (${board.ats}/${board.token}): ${board.error}`);
-if (failed.length) process.exitCode = 1;
+// A board showing its last good copy is a warning. One whose roles were taken down fails the run.
+for (const board of failed) {
+  const shown = board.jobs.length ? `showing its copy from ${board.fetchedAt}` : 'its roles are not shown';
+  console.error(`FAILED ${board.name} (${board.ats}/${board.token}), ${shown}: ${board.error}`);
+}
+if (failed.some((b) => !b.jobs.length)) process.exitCode = 1;
+else if (failed.length) console.error(`Boards that keep failing are taken down after ${KEEP_FAILED_DAYS} days.`);
