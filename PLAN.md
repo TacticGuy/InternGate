@@ -225,7 +225,7 @@ The site shows 342 after merging repeated postings: Zoho 140, Workable 56, own c
 | Hosting | Cloudflare Workers with edge caching | New roles appear without rebuilding thousands of pages |
 | Database and auth | Supabase Postgres, Mumbai region | SQL, sign-in and row-level security together |
 | Files | Cloudflare R2 | Board file, logos, private resumes |
-| Pipeline | Node job on GitHub Actions, every 2 hours at first | No server to run. Move to a small VPS for 30-minute runs; scheduled Actions can start late, and private repositories have a monthly minutes limit. |
+| Pipeline | Node job on GitHub Actions, nightly. Built: collect, AI reading on the processor, check, publish | No server to run. Move to a small VPS or a hosted model for more frequent runs; scheduled Actions can start late, have no graphics card, and private repositories have a monthly minutes limit. |
 | AI | Qwen3 8B on our own computer for extraction, because there is no Claude key yet (Claude Haiku 5.5 is the paid alternative), Claude Sonnet 5.5 for resumes | Extraction is high volume; resume quality matters more |
 | Email | One provider for account mail and digests | Fewer moving parts |
 | Tests | Vitest and Playwright | Pipeline rules and user journeys |

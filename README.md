@@ -28,9 +28,40 @@ then try a few first with `npm run enrich -- --limit 5`.
 | `npm run survey` | Reads every employer's live job board, reports how many roles qualify and gives them to the local site. Pauses 1 to 5 seconds between requests, so allow about 30 minutes. Pages on employers' own careers sites are kept for two weeks, so later runs open only new ones. |
 | `npm run survey -- --cached` | Reports again on the last download, after a filter change |
 | `npm run survey -- --ats lever` | Downloads one hiring system again and keeps the last download of the others |
-| `npm run enrich` | Has the local model read each listed posting that is new or changed, and adds the results to the local site. Saves after each posting, so it can be stopped and run again. |
+| `npm run enrich` | Has the local model read each listed posting that is new or changed, and adds the results to the local site. Saves after each posting, so it can be stopped and run again. Skips a posting that failed on two runs until it changes. |
 | `npm run enrich -- --with claude` | Uses Claude instead. Costs money and needs `ANTHROPIC_API_KEY` in `.env`. |
 | `npm run enrich -- --dry-run` | Counts what would be read |
+| `npm run enrich -- --minutes 210` | Starts no new reading after 210 minutes. The rest wait for the next run. |
+| `npm run check-site` | Refuses to approve a site that lost over 30% of its roles since the last approved one |
+
+## Publishing
+
+The site runs on Cloudflare Workers. To publish by hand, run `npx cf deploy` in `apps/web` after `npx cf auth login`.
+Until launch it is closed to search engines: `robots.txt` blocks them and every page sends `X-Robots-Tag: noindex`.
+
+## Nightly update
+
+[`.github/workflows/nightly.yml`](.github/workflows/nightly.yml) runs at 2 am India time on GitHub's computers:
+
+1. Collects the jobs. A board that fails keeps its last good copy for 3 days, then its roles are taken down.
+2. Has the AI read new postings for up to 210 minutes. There is no graphics card there, so each posting takes 7 to 11
+   minutes: about 20 a night, against 3 or 4 new roles a day. Any left over wait for the next night.
+3. Checks the result (`npm run check-site`), saves the data for the next run, and publishes to Cloudflare.
+
+If anything goes wrong the run fails and GitHub emails the repository owner. A failed check publishes nothing.
+
+Setup, once:
+
+- **Secrets** (Settings > Secrets and variables > Actions > Secrets): `CLOUDFLARE_API_TOKEN`, a token made from
+  Cloudflare's "Edit Cloudflare Workers" template, and `CLOUDFLARE_ACCOUNT_ID`.
+- **Variable** (same page, Variables), optional: `CRAWLER_USER_AGENT`, how the crawler names itself, with a contact
+  address. Without it, the crawler points to this repository.
+- **Readings copy**: GitHub keeps each run's data for the next one, but deletes it after 7 days without a run. The first
+  run, and any run after such a gap, starts from `details.json` attached to a release named `readings` when there is one,
+  instead of reading every posting again. Refresh it now and then with the `readings` file each run keeps for 30 days.
+
+GitHub pauses scheduled runs in a public repository after 60 days without a commit. Re-enable it from the Actions tab.
+Run it by hand from Actions > Nightly update > Run workflow.
 
 ## Layout
 
