@@ -1,0 +1,122 @@
+# Every night: collect the jobs, have the AI read new postings, check the result and publish the site.
+# Runs on GitHub's computers, so no laptop needs to be on. README.md, "Nightly update", explains the setup.
+name: Nightly update
+
+on:
+  schedule:
+    - cron: '30 20 * * *' # 2:00 am India time. GitHub can start scheduled runs late.
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes the AI may spend reading before the site is published
+        default: '210'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+env:
+  # The release holding a copy of the readings, used only when GitHub has lost its own copy.
+  READINGS_RELEASE: readings
+  OLLAMA_VERSION: 0.40.13
+  # How the crawler names itself to employers' sites. Set the repository variable to add a contact address.
+  CRAWLER_USER_AGENT: ${{ vars.CRAWLER_USER_AGENT || 'InternGate (+https://github.com/TacticGuy/InternGate)' }}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    # GitHub stops any job at 6 hours. This leaves room to save what was read.
+    timeout-minutes: 340
+    steps:
+      - run: echo "STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # The last run's boards, page copies and readings, so nothing is read twice.
+      - name: Restore the last run's data
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: apps/pipeline/out
+          key: pipeline-out-${{ github.run_id }}
+          restore-keys: pipeline-out-
+      - name: Start from the readings copy, if GitHub's own copy is gone
+        if: steps.restore.outputs.cache-matched-key == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apps/pipeline/out
+          gh release download "$READINGS_RELEASE" --pattern details.json --dir apps/pipeline/out \
+            || echo "::warning::No readings copy found. Every posting will be read again, over several nights."
+
+      - name: Collect the jobs
+        id: survey
+        continue-on-error: true
+        timeout-minutes: 120
+        run: npm run survey
+
+      - name: Count postings the AI has not read
+        id: unread
+        run: |
+          count=$(npm run enrich -- --dry-run | grep -oE '^[0-9]+ postings not read' | grep -oE '^[0-9]+')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - name: Install the AI model
+        if: steps.unread.outputs.count != '0'
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama pull qwen3:8b
+      - name: Have the AI read new postings
+        id: enrich
+        if: steps.unread.outputs.count != '0'
+        continue-on-error: true
+        env:
+          # The Ollama service the installer started. There is no graphics card: a posting takes 7 to 11 minutes.
+          OLLAMA_URL: http://127.0.0.1:11434
+          OLLAMA_WAIT_SECONDS: 1500
+          MINUTES: ${{ inputs.minutes || '210' }}
+        run: |
+          [[ "$MINUTES" =~ ^[0-9]+$ ]] || { echo "::error::minutes must be a whole number"; exit 1; }
+          # Keeps 80 minutes for a reading begun just before the limit, then checking, saving and publishing.
+          left=$(( 340 - 80 - ($(date +%s) - STARTED_AT) / 60 ))
+          minutes=$(( left < MINUTES ? left : MINUTES ))
+          if (( minutes < 10 )); then echo "::warning::No time left to read postings tonight."; exit 0; fi
+          npm run enrich -- --minutes "$minutes"
+
+      - name: Check the site before publishing
+        id: check
+        run: npm run check-site
+      - name: Save this run's data
+        if: always() && hashFiles('apps/pipeline/out/boards.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: apps/pipeline/out
+          key: pipeline-out-${{ github.run_id }}
+      # Kept longer than the data above, to refresh the "readings" release from. It holds what the site already shows.
+      - name: Keep a copy of the readings
+        if: always() && hashFiles('apps/pipeline/out/details.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: readings
+          path: apps/pipeline/out/details.json
+          retention-days: 30
+
+      - name: Publish to Cloudflare
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx cf deploy --message "Nightly update ${{ github.run_id }}"
+
+      # The site is already published. Failing now makes GitHub email the owner about what went wrong.
+      - name: Report problems
+        if: steps.survey.outcome == 'failure' || steps.enrich.outcome == 'failure'
+        run: |
+          echo "::error::Collect: ${{ steps.survey.outcome }}. AI reading: ${{ steps.enrich.outcome }}. Open those steps' logs for details."
+          exit 1
