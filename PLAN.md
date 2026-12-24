@@ -258,6 +258,16 @@ Not added:
 | Hotel groups, staffing agencies, AI-trainer gigs | Not engineering employers, or not the real employer |
 | Two Oracle sites (`eijc`, `hcib`) | Employer could not be confirmed |
 
+**Missing internships, 24 December 2026.** The reference site listed 204 internships, against 83 here. Of its 204, 54 are trainee or apprentice roles, about 50 link only to LinkedIn and about 10 to Internshala.
+
+- **Filter.** Student titles that name no field ("Intern", "Apprentice", "Intern, India R&D") are now judged on the posting's text. Apprenticeships count as internships. Graduate and diploma trainees stay full-time.
+- **34 employers added**, each confirmed by its own postings, including Thales, Teradata, NewSpace Research, Fujitsu, Enveu, Aftershoot, YASH Technologies and Discover Dollar.
+- **Volvo, Standard Chartered and Danfoss** answer 403 when a request says it accepts HTML. The owner approved asking them for any type instead (`careers-page.ts`). The crawler's name is unchanged.
+- **Juspay** has no list we can read: its page loads jobs from private storage. Its roles come from the reference site's public job file, with the owner's approval. Only facts and Juspay's own links are taken. The address is the private setting `JOB_FEED_URL`.
+- **Still missing:** Workday employers such as Marvell, Silicon Labs, Red Hat and Visa (HTTP 429), and IQVIA, whose links carry only numbers.
+
+This replaces the earlier verdicts on Thales, Volvo, Danfoss, Standard Chartered and YASH Technologies in this section.
+
 **Workday employers through their own careers sites, 23 December 2026.** Workday sites answered `curl` but refused our pipeline's requests (Node) with HTTP 429 at once, the same crawler name and pages seconds apart. Their Cloudflare front end turns away the program, not the rate, which probably explains December too. We do not get round that by imitating another program. Instead we checked large Workday employers' own careers sites from Node, like the pipeline, and read their terms.
 
 | Employer | Verdict |
