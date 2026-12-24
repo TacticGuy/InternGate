@@ -82,7 +82,8 @@ export function glider(track: HTMLElement, className: string) {
       shape.classList.toggle('is-instant', jump);
       shape.style.width = `${item.offsetWidth}px`;
       shape.style.height = `${item.offsetHeight}px`;
-      shape.style.transform = `translate(${item.offsetLeft}px, ${item.offsetTop}px)`;
+      // `translate`, not `transform`: it is not stretched when the shape is also scaled.
+      shape.style.translate = `${item.offsetLeft}px ${item.offsetTop}px`;
       if (jump) void shape.offsetWidth;
       shape.classList.remove('is-off', 'is-instant');
       placed = true;

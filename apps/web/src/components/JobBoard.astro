@@ -130,7 +130,7 @@ const experienceLabel = (job: SiteListing) =>
 
   <aside class="pane-col" aria-label="Role details">
     <div id="pane-idle" class="pane-idle">
-      <span class="void-mark" aria-hidden="true"></span>
+      <span class="radar" aria-hidden="true"><i></i><i></i><i></i></span>
       <p>Pick a role.<span>Its summary, skills and who can apply show up here.</span></p>
     </div>
     <div id="pane" class="pane" hidden tabindex="-1"></div>
@@ -140,6 +140,7 @@ const experienceLabel = (job: SiteListing) =>
 <script>
   import autoAnimate from '@formkit/auto-animate';
   import { setUpPicks, syncPicks } from '../scripts/pick.ts';
+  import { holdToSlide } from '../scripts/hold.ts';
   import { digitSwap, glider } from '../scripts/motion.ts';
   import { setUpSegs, syncSegs } from '../scripts/seg.ts';
 
@@ -155,6 +156,7 @@ const experienceLabel = (job: SiteListing) =>
   const pagerRow = pager.querySelector<HTMLElement>('.pg-row')!;
   // beUI's pagination: a solid pill glides to the page being read.
   const pill = glider(pager, 'pg-pill');
+  const logos = document.querySelector<HTMLElement>('.lc');
   const pane = document.querySelector<HTMLElement>('#pane')!;
   const idle = document.querySelector<HTMLElement>('#pane-idle')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -200,6 +202,8 @@ const experienceLabel = (job: SiteListing) =>
     return wanted.flatMap((n, i) => (i > 0 && n - wanted[i - 1]! > 1 ? [null, n] : [n]));
   }
 
+  const pillHome = () => pill.to(pagerRow.querySelector<HTMLElement>('[aria-current=page]'));
+
   function drawPager(pages: number) {
     const wasHidden = pager.hidden;
     pager.hidden = pages < 2;
@@ -225,7 +229,7 @@ const experienceLabel = (job: SiteListing) =>
     next.innerHTML = `<span>Next</span>${chevron('m9 18 6-6-6-6')}`;
     pagerRow.replaceChildren(previous, ...numbers, next);
     if (wasHidden) pill.reset();
-    pill.to(pagerRow.querySelector<HTMLElement>('[aria-current=page]'));
+    pillHome();
   }
 
   let shownCount = '';
@@ -246,6 +250,8 @@ const experienceLabel = (job: SiteListing) =>
     none.hidden = found.length > 0;
     clear.hidden = [...params.keys()].every((key) => key === 'sort');
     drawPager(pages);
+    for (const logo of logos?.querySelectorAll<HTMLElement>('[data-company]') ?? [])
+      logo.classList.toggle('is-chosen', logo.dataset.company === params.get('company'));
 
     if (page > 1) params.set('page', String(page));
     history.replaceState(null, '', params.size ? `?${params}` : location.pathname);
@@ -389,6 +395,8 @@ const experienceLabel = (job: SiteListing) =>
     count.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'center' });
   });
 
+  holdToSlide(pager, { items: '.pg-n', show: (item) => pill.to(item), restore: pillHome, choose: (item) => item.click() });
+
   form.addEventListener('input', (event) => {
     // Typing in a menu's own search box only narrows that menu.
     if (event.target instanceof Element && event.target.closest('.pick-menu')) return;
@@ -396,6 +404,27 @@ const experienceLabel = (job: SiteListing) =>
     render();
   });
   form.addEventListener('submit', (event) => event.preventDefault());
+
+  // A logo beside the headline shows that employer's roles, and clicking it again shows everyone's.
+  logos?.addEventListener('mousedown', (event) => event.preventDefault()); // Keeps focus where it was.
+  logos?.addEventListener('click', (event) => {
+    const name = event.target instanceof Element && event.target.closest<HTMLElement>('[data-company]')?.dataset.company;
+    if (!name) return;
+    const company = form.elements.namedItem('company') as HTMLSelectElement;
+    const wanted = company.value === name ? '' : name;
+    company.value = wanted;
+    // Other filters stay, unless together they would leave nothing of this employer to show.
+    if (wanted && matching(chosen()).length === 0) {
+      const { value: sort } = form.elements.namedItem('sort') as HTMLSelectElement;
+      form.reset();
+      company.value = wanted;
+      (form.elements.namedItem('sort') as HTMLSelectElement).value = sort;
+    }
+    syncPicks();
+    syncSegs();
+    page = 1;
+    render();
+  });
   clear.addEventListener('click', () => {
     form.reset();
     syncPicks();

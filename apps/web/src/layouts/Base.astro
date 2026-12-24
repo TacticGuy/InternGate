@@ -82,9 +82,11 @@ const nav = [
     </footer>
     <script>
       import { age } from '../lib/format.ts';
+      import { setUpGlass } from '../scripts/glass.ts';
       import { setUpNav } from '../scripts/nav.ts';
 
       setUpNav();
+      setUpGlass();
 
       // Pages are built once a night, so ages are brought up to date in the reader's browser.
       const now = Date.now();

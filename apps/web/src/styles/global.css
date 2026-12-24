@@ -160,11 +160,22 @@ svg { flex: none; }
 /* A row of employer logos beside the headline that drifts slowly from right to left, faded at both ends
    (components/LogoCloud.astro). The track holds the logos twice and moves by half its width, so the loop
    is seamless. Each logo carries its own right margin rather than a gap, which keeps the halves equal. */
-.lc { display: none; flex: 0 1 616px; min-width: 0; padding: 4px 0; overflow: hidden; mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent); }
+.lc { display: none; flex: 0 1 616px; min-width: 0; margin-block: -14px; padding: 18px 0; overflow: hidden; mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent); }
 @media (min-width: 64rem) { .lc { display: block; } }
 .lc-track { display: flex; width: max-content; animation: lc-drift 90s linear infinite; }
 .lc:hover .lc-track { animation-play-state: paused; }
-.lc-track img { flex-shrink: 0; width: 56px; height: 56px; margin-right: 14px; border-radius: 14px; box-shadow: 0 0 0 1px var(--rule); }
+/* The logo under the pointer magnifies and its neighbours swell a little, like a dock. The row's padding leaves
+   room for it, since the row cuts off what goes past its edge. */
+.lc-track button { position: relative; flex-shrink: 0; width: 56px; height: 56px; margin: 0 14px 0 0; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; transition: scale 0.34s var(--spring-layout); }
+.lc-track img { display: block; width: 100%; height: 100%; border-radius: inherit; box-shadow: 0 0 0 1px var(--rule); transition: box-shadow 0.2s var(--ease-out); }
+.lc-track button.is-chosen img { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+@media (hover: hover) {
+  .lc-track button:hover { z-index: 1; scale: 1.42; }
+  .lc-track button:hover img { box-shadow: 0 0 0 1px var(--rule-2), var(--float); }
+  .lc-track button.is-chosen:hover img { box-shadow: 0 0 0 2px var(--accent), var(--float); }
+  .lc-track button:hover + button, .lc-track button:has(+ button:hover) { scale: 1.14; }
+}
+.lc-track button:active { scale: 1.3; }
 @keyframes lc-drift { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .lc-track { animation: none; } }
 
@@ -173,10 +184,9 @@ svg { flex: none; }
 .seg { position: relative; display: flex; gap: 2px; margin: 0; padding: 3px; border: 0; border-radius: var(--r-pill); background: var(--fill); }
 /* The pill that glides under the chosen option (src/scripts/seg.ts), like beUI's tabs. */
 .seg-lens { position: absolute; top: 3px; bottom: 3px; left: 3px; border-radius: var(--r-pill); background: var(--pick); box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); pointer-events: none; }
-.seg.has-lens .seg-lens { transition: transform 0.47s var(--spring-layout), width 0.47s var(--spring-layout); }
+.seg.has-lens .seg-lens { transition: translate 0.47s var(--spring-layout), width 0.47s var(--spring-layout); }
 .seg:has(.seg-lens) input:checked + span { background: none; color: var(--pick-ink); }
 .seg:has(.seg-lens) input:checked + span b { background: color-mix(in oklab, var(--pick-ink) 10%, transparent); color: var(--pick-ink); }
-.seg label:active span { scale: 0.96; }
 .seg label { position: relative; cursor: pointer; }
 .seg input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .seg label > span { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; border-radius: var(--r-pill); color: var(--ink-2); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; transition: color 0.2s var(--ease-out), scale 0.34s var(--spring-press); }
@@ -215,7 +225,7 @@ svg { flex: none; }
 .pick-find input::-webkit-search-cancel-button { display: none; }
 .pick-find:focus-within { border-color: var(--rule-2); }
 .pick-menu [role='listbox'] { position: relative; isolation: isolate; flex: 1; margin: 0; padding: 0; overflow-y: auto; outline: 0; list-style: none; scrollbar-width: thin; overscroll-behavior: contain; }
-.pick-hl { position: absolute; top: 0; left: 0; z-index: -1; border-radius: 10px; background: var(--hl); pointer-events: none; transition: transform 0.47s var(--spring-layout), height 0.47s var(--spring-layout), width 0.47s var(--spring-layout), opacity 0.15s; }
+.pick-hl { position: absolute; top: 0; left: 0; z-index: -1; border-radius: 10px; background: var(--hl); pointer-events: none; transition: translate 0.47s var(--spring-layout), height 0.47s var(--spring-layout), width 0.47s var(--spring-layout), opacity 0.15s; }
 .pick-hl.is-off { opacity: 0; }
 .pick-hl.is-instant { transition: none; }
 .pick-menu [role='option'] { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 10px; color: var(--ink-15); font-size: 0.84375rem; cursor: pointer; transition: color 0.15s var(--ease-out); }
@@ -240,11 +250,23 @@ svg { flex: none; }
   padding: 20px;
   border: 1px solid var(--rule);
   border-radius: var(--r-card);
-  background: var(--card);
-  transition: border-color 0.15s var(--ease-out), background 0.15s var(--ease-out);
 }
-.row:hover { border-color: var(--rule-2); }
-.row[aria-current='true'] { border-color: color-mix(in oklab, var(--accent) 65%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent); }
+/* Glossy surfaces, the job cards and the boxes beside them: light falls on the top edge, and under the pointer a
+   soft glow follows (src/scripts/glass.ts). */
+.row, .pane-idle, .pane {
+  background:
+    radial-gradient(340px at var(--lg-x, 50%) var(--lg-y, 0px), rgb(var(--gloss) / calc(var(--gloss-glow) * var(--row-glow))), transparent 70%),
+    linear-gradient(rgb(var(--gloss) / var(--gloss-top)), transparent 88px),
+    var(--card);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / var(--gloss-edge)), 0 0 0 3px transparent;
+  transition: --row-glow 0.3s var(--ease-out), border-color 0.22s var(--ease-out), background-color 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out), scale 0.34s var(--spring-press);
+}
+@media (hover: hover) {
+  :is(.row, .pane-idle, .pane):hover { --row-glow: 1; border-color: color-mix(in oklab, var(--ink) 24%, transparent); background-color: var(--card-hover); box-shadow: inset 0 1px 0 rgb(255 255 255 / var(--gloss-edge)), 0 0 0 3px color-mix(in oklab, var(--ink) 5%, transparent); }
+}
+/* Pressing the card dips it, but pressing a button on it moves only the button. */
+.row:active:not(:has(.row-acts :active)) { scale: 0.99; }
+.row[aria-current='true'] { border-color: color-mix(in oklab, var(--accent) 65%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / var(--gloss-edge)), 0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent); }
 .row-main { display: grid; gap: 0; }
 .co { padding-right: 4.5rem; color: var(--ink-2); font-size: 0.8125rem; font-weight: 500; }
 .role { margin-top: 3px; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -0.015em; overflow-wrap: anywhere; }
@@ -321,7 +343,7 @@ svg { flex: none; }
 .pg-step svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: translate 0.34s var(--spring-press); }
 .pg-step:hover:not(:disabled) svg:first-child { translate: -2px 0; }
 .pg-step:hover:not(:disabled) svg:last-child { translate: 2px 0; }
-.pg-pill { position: absolute; top: 0; left: 0; z-index: -1; border-radius: var(--r-pill); background: var(--pick); pointer-events: none; transition: transform 0.47s var(--spring-layout), width 0.47s var(--spring-layout); }
+.pg-pill { position: absolute; top: 0; left: 0; z-index: -1; border-radius: var(--r-pill); background: var(--pick); pointer-events: none; transition: translate 0.47s var(--spring-layout), width 0.47s var(--spring-layout); }
 .pg-pill.is-off { opacity: 0; }
 .pg-pill.is-instant { transition: none; }
 /* Without scripts there is no pill, so the page being read is filled itself. */
@@ -336,19 +358,34 @@ svg { flex: none; }
 .ds-glyph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; line-height: 1; }
 
 /* Empty states. */
-.void, .pane-idle { display: grid; place-items: center; text-align: center; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--card); }
-.void { padding: 66px 20px; }
+.void, .pane-idle { display: grid; place-items: center; text-align: center; border: 1px solid var(--rule); border-radius: var(--r-card); }
+.void { padding: 66px 20px; background: var(--card); }
 .void h3 { font-size: 1.25rem; }
 .void p { margin-top: 8px; color: var(--ink-3); font-size: 0.875rem; }
 .void-mark { position: relative; display: block; width: 46px; height: 46px; margin: 0 auto 20px; border: 1px solid var(--rule-2); border-radius: 50%; }
 .void-mark::after { content: ''; position: absolute; inset: 12px; border: 1px solid var(--rule-2); border-radius: 50%; }
+
+/* A radar: rings spread from a blue dot and fade, one after another. The delays are negative so that it is
+   already running when the page opens. */
+.radar { position: relative; display: block; width: 88px; height: 88px; margin: 0 auto 20px; }
+.radar::after { content: ''; position: absolute; inset: 0; width: 6px; height: 6px; margin: auto; border-radius: 50%; background: var(--accent); }
+.radar i { position: absolute; inset: 0; border: 1px solid color-mix(in oklab, var(--ink) 80%, transparent); border-radius: 50%; animation: radar 2.8s cubic-bezier(0.3, 0.5, 0.5, 1) infinite; }
+.radar i:nth-child(2) { animation-delay: -0.93s; }
+.radar i:nth-child(3) { animation-delay: -1.87s; }
+@keyframes radar { from { opacity: 0.9; transform: scale(0.15); } to { opacity: 0; transform: none; } }
+/* Without motion, three still rings. */
+@media (prefers-reduced-motion: reduce) {
+  .radar i { opacity: 0.3; }
+  .radar i:nth-child(2) { opacity: 0.5; transform: scale(0.66); }
+  .radar i:nth-child(3) { opacity: 0.8; transform: scale(0.33); }
+}
 
 /* The chosen role, beside the list. */
 .pane-col { position: sticky; top: calc(var(--bar-h) + 16px); }
 .pane-idle { min-height: 380px; padding: 84px 30px; }
 .pane-idle p { font-size: 1.125rem; font-weight: 500; letter-spacing: -0.02em; }
 .pane-idle p span { display: block; margin-top: 9px; color: var(--ink-2); font-size: 0.84375rem; font-weight: 400; letter-spacing: 0; }
-.pane { max-height: calc(100vh - var(--bar-h) - 32px); overflow: auto; overscroll-behavior: contain; padding: 26px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--card); scrollbar-width: thin; }
+.pane { max-height: calc(100vh - var(--bar-h) - 32px); overflow: auto; overscroll-behavior: contain; padding: 26px; border: 1px solid var(--rule); border-radius: var(--r-card); scrollbar-width: thin; }
 .pane:focus { outline: 0; }
 .pane.is-in { animation: pane-in 0.45s var(--ease-out) both; }
 @keyframes pane-in { from { opacity: 0; transform: translateY(8px); } }
@@ -448,6 +485,112 @@ svg { flex: none; }
 .foot-nav a { color: var(--ink-2); text-decoration: none; transition: color 0.15s var(--ease-out); }
 .foot-nav a:hover { color: var(--ink); }
 
+/* ---- Liquid Glass ------------------------------------------------------ */
+/* Buttons and sliding lenses made of glass, adapted from freedesignmd (freedesignmd.com, MIT licence, copyright
+   Tammo Elsner; see THIRD_PARTY_NOTICES.md). A clear fill, a bright edge, light on the rim (--lg-light, drawn by
+   src/scripts/glass.ts), a glow under the pointer, and a hold that magnifies and springs back. */
+@property --lg-glow { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --row-glow { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+:root, :root[data-theme='dark'] {
+  --lg-fill: rgb(255 255 255 / 0.09);
+  --lg-fill-hover: rgb(255 255 255 / 0.14);
+  --lg-lens: rgb(255 255 255 / 0.13);
+  --lg-lift: 1.06;
+  --lg-edge: linear-gradient(140deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.08) 34%, rgb(255 255 255 / 0.08) 62%, rgb(255 255 255 / 0.28));
+  --lg-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.7), 0 2px 5px -1px rgb(0 0 0 / 0.35);
+  --lg-light-o: 0.6;
+  /* The job cards' gloss: its colour, and how strong it is at the top, on the edge and under the pointer. */
+  --gloss: 255 255 255;
+  --gloss-top: 0.035;
+  --gloss-edge: 0.07;
+  --gloss-glow: 0.09;
+  --card-hover: #151518;
+}
+:root[data-theme='light'] {
+  --lg-fill: rgb(255 255 255 / 0.7);
+  --lg-fill-hover: rgb(255 255 255 / 0.95);
+  /* The lens lies over its label, so it brightens what is behind it instead of fading the text with a white fill. */
+  --lg-lens: rgb(255 255 255 / 0.08);
+  --lg-lift: 1.1;
+  --lg-edge: linear-gradient(140deg, rgb(255 255 255 / 0.95), rgb(10 12 17 / 0.1) 34%, rgb(10 12 17 / 0.1) 62%, rgb(10 12 17 / 0.2));
+  --lg-shadow: 0 8px 18px -10px rgb(15 23 42 / 0.35), 0 1px 4px rgb(15 23 42 / 0.12);
+  --lg-light-o: 0.9;
+  --gloss: 29 78 216;
+  --gloss-top: 0.02;
+  --gloss-edge: 1;
+  --gloss-glow: 0.075;
+  --card-hover: #ffffff;
+}
+:root {
+  --lg-press: var(--ease-out);
+}
+/* The component's release spring (stiffness 420, damping 14). */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --lg-press: linear(0, 0.054, 0.193, 0.387, 0.604, 0.816, 1.004, 1.151, 1.253, 1.307, 1.318, 1.295, 1.245, 1.181, 1.112,
+      1.045, 0.988, 0.943, 0.914, 0.9, 0.899, 0.909, 0.926, 0.947, 0.969, 0.99, 1.007, 1.02, 1.029, 1.032, 1.032, 1.028,
+      1.022, 1.015, 1.008, 1.002, 1);
+  }
+}
+
+.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pager .pg-step, .seg-lens, .pg-pill { isolation: isolate; border: 0; box-shadow: var(--lg-shadow); }
+.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pager .pg-step {
+  position: relative;
+  background: var(--lg-fill);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background 0.2s var(--ease-out), --lg-glow 0.42s var(--ease-out), scale 0.6s var(--lg-press);
+}
+:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step, .seg-lens, .pg-pill)::before,
+:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step, .seg-lens, .pg-pill)::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step, .seg-lens, .pg-pill)::before { padding: 1px; background: var(--lg-edge); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step, .seg-lens, .pg-pill)::after {
+  background:
+    radial-gradient(circle at var(--lg-x, 50%) var(--lg-y, 50%), rgb(255 255 255 / calc(0.5 * var(--lg-glow))), rgb(255 255 255 / calc(0.13 * var(--lg-glow))) 38%, transparent 70%),
+    var(--lg-light, none) 0 0 / 100% 100% no-repeat;
+  opacity: var(--lg-light-o);
+}
+:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pager .pg-step):hover:not(:disabled) { background: var(--lg-fill-hover); --lg-glow: 0.35; }
+:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pager .pg-step):active:not(:disabled) { scale: 1.1; --lg-glow: 1; transition-duration: 0.2s, 0.12s, 0.28s; transition-timing-function: var(--ease-out); }
+.pager .pg-step:disabled { box-shadow: none; }
+
+/* The main action is blue glass. */
+.go { --lg-fill-hover: var(--cta-hover); background: color-mix(in srgb, var(--cta) 94%, transparent); color: var(--cta-ink); --lg-edge: linear-gradient(140deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.12) 34%, rgb(255 255 255 / 0.12) 62%, rgb(255 255 255 / 0.4)); --lg-light-o: 0.85; }
+.pick.is-set .pick-btn { --lg-fill-hover: color-mix(in srgb, var(--accent) 28%, transparent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+
+/* The sliding lenses lie on top of their labels and bend them near the rim (--lg-bend, Chromium only). */
+.seg { isolation: isolate; }
+.seg-lens, .pg-pill {
+  z-index: 1;
+  background: var(--lg-lens);
+  -webkit-backdrop-filter: saturate(1.3) brightness(var(--lg-lift));
+  backdrop-filter: var(--lg-bend, blur(0)) saturate(1.3) brightness(var(--lg-lift));
+}
+.seg.has-lens .seg-lens, .pg-pill:not(.is-instant) { transition: translate 0.47s var(--spring-layout), width 0.47s var(--spring-layout), scale 0.6s var(--lg-press); }
+/* Held, a lens swells past its track and magnifies the option under it (src/scripts/hold.ts). */
+.seg, .pager, .go, .alt, .icon-btn, .pane-tool, .pick-btn { -webkit-user-select: none; user-select: none; }
+.seg.is-holding .seg-lens { scale: 1.12 1.34; }
+.pager.is-holding .pg-pill { scale: 1.4; }
+.is-holding :is(.seg-lens, .pg-pill) { --lg-light-o: 1; box-shadow: var(--lg-shadow), 0 14px 30px -10px rgb(0 0 0 / 0.45); }
+.seg label > span, .pager .pg-n { transition: color 0.2s var(--ease-out), scale 0.6s var(--lg-press); }
+.seg label.is-held > span { scale: 1.16; color: var(--ink); transition-duration: 0.2s, 0.28s; transition-timing-function: var(--ease-out); }
+.pager .pg-n.is-held, .pager .pg-n.is-held:active { scale: 1.4; background: none; color: var(--ink); transition-duration: 0.2s, 0.28s; transition-timing-function: var(--ease-out); }
+.pager.is-holding .pg-n:hover:not(:disabled):not([aria-current]) { background: none; }
+.seg:has(.seg-lens) input:checked + span { color: var(--ink); }
+.seg:has(.seg-lens) input:checked + span b { background: color-mix(in oklab, var(--ink) 12%, transparent); color: var(--ink); }
+.pager:has(.pg-pill) button[aria-current='page'] { color: var(--ink); }
+.glass-filter { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .alt, .icon-btn, .pane-tool, .pick-btn, .pager .pg-step { background: var(--fill); }
+  .go { background: var(--cta); }
+  .seg-lens, .pg-pill { background: color-mix(in oklab, var(--ink) 22%, var(--bg)); z-index: -1; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step, .seg-lens, .pg-pill)::after { display: none; }
+  :is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step, .seg-lens, .pg-pill)::before { background: color-mix(in oklab, var(--ink) 60%, transparent); }
+}
+
 /* ---- Smaller screens -------------------------------------------------- */
 @media (max-width: 67.99rem) {
   .board { grid-template-columns: minmax(0, 1fr); }
@@ -455,7 +598,8 @@ svg { flex: none; }
 }
 @media (max-width: 52rem) {
   .bar-nav, .updated { display: none; }
-  .tools { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); scrollbar-width: none; }
+  /* The space above leaves room for the held lens, which this scrolling row would otherwise cut off. */
+  .tools { padding-top: 8px; margin-top: -8px; flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); scrollbar-width: none; }
   .tools::-webkit-scrollbar { display: none; }
   .find { flex: 0 0 15rem; }
   .seg, .pick { flex: none; }
