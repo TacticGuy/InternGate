@@ -140,6 +140,7 @@ const experienceLabel = (job: SiteListing) =>
 <script>
   import autoAnimate from '@formkit/auto-animate';
   import { setUpPicks, syncPicks } from '../scripts/pick.ts';
+  import { holdToSlide } from '../scripts/hold.ts';
   import { digitSwap, glider } from '../scripts/motion.ts';
   import { setUpSegs, syncSegs } from '../scripts/seg.ts';
 
@@ -200,6 +201,8 @@ const experienceLabel = (job: SiteListing) =>
     return wanted.flatMap((n, i) => (i > 0 && n - wanted[i - 1]! > 1 ? [null, n] : [n]));
   }
 
+  const pillHome = () => pill.to(pagerRow.querySelector<HTMLElement>('[aria-current=page]'));
+
   function drawPager(pages: number) {
     const wasHidden = pager.hidden;
     pager.hidden = pages < 2;
@@ -225,7 +228,7 @@ const experienceLabel = (job: SiteListing) =>
     next.innerHTML = `<span>Next</span>${chevron('m9 18 6-6-6-6')}`;
     pagerRow.replaceChildren(previous, ...numbers, next);
     if (wasHidden) pill.reset();
-    pill.to(pagerRow.querySelector<HTMLElement>('[aria-current=page]'));
+    pillHome();
   }
 
   let shownCount = '';
@@ -388,6 +391,8 @@ const experienceLabel = (job: SiteListing) =>
     render();
     count.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'center' });
   });
+
+  holdToSlide(pager, { items: '.pg-n', show: (item) => pill.to(item), restore: pillHome, choose: (item) => item.click() });
 
   form.addEventListener('input', (event) => {
     // Typing in a menu's own search box only narrows that menu.
