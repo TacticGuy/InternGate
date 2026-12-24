@@ -14,6 +14,10 @@ import { BOARDS, keepLastGood, KEEP_FAILED_DAYS, OUT, readBoards, readDetails, t
 const { values: options } = parseArgs({ options: { cached: { type: 'boolean' }, ats: { type: 'string' } } });
 if (options.ats && !(options.ats in connectors)) throw new Error(`Unknown ATS: ${options.ats}`);
 
+/** These employers each have a site or server of their own, so several can be read at once without hurrying any of them. */
+const OWN_SITES = new Set(['careers-page', 'oracle', 'phenom']);
+const SITES_AT_ONCE = 8;
+
 async function fetchBoards(): Promise<BoardResult[]> {
   const now = new Date();
   const chosen = employers.filter((e) => !options.ats || e.ats === options.ats);
@@ -21,7 +25,9 @@ async function fetchBoards(): Promise<BoardResult[]> {
   const previousAt = await stat(BOARDS).then((s) => s.mtime.toISOString(), () => now.toISOString());
   const unchanged = options.ats ? previous.filter((b) => b.ats !== options.ats) : [];
   // One request at a time per ATS; different ATSs run side by side.
-  const groups = Object.values(Object.groupBy(chosen, (e) => e.ats));
+  const groups = Object.values(
+    Object.groupBy(chosen, (e, i) => (OWN_SITES.has(e.ats) ? `own-site-${i % SITES_AT_ONCE}` : e.ats)),
+  );
   const results = await Promise.all(
     groups.map(async (group) => {
       const done: BoardResult[] = [];
