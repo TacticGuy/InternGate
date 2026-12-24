@@ -11,6 +11,7 @@ const listed = {
   location: 'Bangalore',
   region: 'IN',
   experience: null,
+  degreeText: 'B.Tech',
   requirements: { required: [['Python', 'Writes test scripts in Python']] },
   keySkills: ['python', 'git'],
   summary: 'Written by the other site.',
@@ -27,19 +28,38 @@ test("takes one employer's facts, and none of the other site's writing", () => {
       title: 'Quality Engineer Intern',
       locations: ['Bangalore'],
       countryCode: 'IN',
-      commitment: 'Intern',
+      commitment: null,
       workMode: null,
       applyUrl: 'https://jobs.acme.com/?jobId=QE05',
-      description: 'Python: Writes test scripts in Python\nSkills: python, git',
+      description: 'Degree: B.Tech\nPython: Writes test scripts in Python\nSkills: python, git',
       postedAt: '2026-12-01T00:00:00.000Z',
     },
   ]);
 });
 
-test("does not use a link that is not the employer's", () => {
-  expect(parse(listed, { ...listed, url: 'https://www.feed.example/apply' })).toMatchObject({ unreadable: 1, complete: false });
+const link = (over: object) => parse({ ...listed, ...over }).jobs.map((job) => job.applyUrl);
+
+test.each([
+  ['https://jobs.acme.com/?jobId=QE05&AdCode=feed', 'https://jobs.acme.com/?jobId=QE05'],
+  ['https://jobs.acme.com/?jobId=QE05&ref=x&utm_source=x', 'https://jobs.acme.com/?jobId=QE05'],
+  ['https://acme.wd5.myworkdayjobs.com/en-US/Careers/job/Pune/Intern_R1/apply/autofillWithResume?source=feed', 'https://acme.wd5.myworkdayjobs.com/en-US/Careers/job/Pune/Intern_R1'],
+])("cleans the employer's link %s", (applyUrl, clean) => {
+  expect(link({ applyUrl })).toEqual([clean]);
 });
 
-test('fails when the employer is missing, so its last copy is kept', () => {
-  expect(() => parse({ ...listed, company: 'Other' })).toThrow('lists nothing for Acme');
+test("skips roles without a link to the employer", () => {
+  const board = 'https://www.linkedin.com/jobs/view/1/';
+  expect(link({ applyUrl: board, url: 'https://www.feed.example/apply' })).toEqual([]);
+  expect(link({ applyUrl: 'https://acme.wd5.myworkdayjobs.com/Careers?q=R1', url: board })).toEqual([]);
+  expect(link({ applyUrl: board })).toEqual([listed.url]);
+});
+
+test('an employer with nothing listed has no roles, but an empty file is an error', () => {
+  expect(parse({ ...listed, company: 'Other' })).toEqual({ jobs: [], unreadable: 0, complete: true });
+  expect(() => parse()).toThrow();
+});
+
+test('takes every spelling of a name', () => {
+  const data = { jobs: [listed, { ...listed, id: '2', company: 'Acme India' }] };
+  expect(parseFeed(data, 'Acme|Acme India', 'feed.example').jobs).toHaveLength(2);
 });
