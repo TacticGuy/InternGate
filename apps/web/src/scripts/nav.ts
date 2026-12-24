@@ -1,4 +1,4 @@
-// The top menu (Jobs, Internships, Full-time). On the home page its links switch the list in place
+// The top menu (Jobs, Internships, Full-time, Companies). On the home page the first three switch the list in place
 // instead of reloading it, and an underline slides to the chosen link, as the type switch's lens does.
 // The underline follows the address, so it also moves when the reader uses the type switch below.
 

@@ -1,0 +1,180 @@
+---
+import { employers } from '../../../pipeline/src/employers.ts';
+import Crest from '../components/Crest.astro';
+import Base from '../layouts/Base.astro';
+import { siteData } from '../lib/site-data.ts';
+
+// Every employer whose openings we check, by first letter. One that is hiring links to its roles on the home page.
+const listings = siteData?.listings ?? [];
+const roles = Object.groupBy(listings, (job) => job.company);
+const names = [...new Set([...employers.map(({ name }) => name), ...Object.keys(roles)])];
+const companies = names
+  .map((name) => {
+    const open = roles[name] ?? [];
+    const internships = open.filter((job) => job.type === 'internship').length;
+    return { name, open: open.length, internships, fulltime: open.length - internships };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base', numeric: true }));
+const hiring = companies.filter(({ open }) => open > 0).length;
+
+const letterOf = (name: string) => {
+  const first = name.normalize('NFKD')[0]!.toUpperCase();
+  return /[A-Z]/.test(first) ? first : '#';
+};
+const byLetter = Object.groupBy(companies, ({ name }) => letterOf(name));
+const letters = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const idOf = (letter: string) => `letter-${letter === '#' ? '0-9' : letter.toLowerCase()}`;
+
+const number = new Intl.NumberFormat('en-IN');
+const split = ({ internships, fulltime }: (typeof companies)[number]) =>
+  [internships && `${internships} ${internships === 1 ? 'internship' : 'internships'}`, fulltime && `${fulltime} full-time`].filter(Boolean).join(' · ');
+---
+<Base
+  title="Companies hiring engineering interns and freshers in India | InternGate"
+  description={`Browse the ${companies.length} employers InternGate checks every night for engineering internships and entry-level jobs in India.`}
+  current="companies"
+>
+  <section class="lede">
+    <div class="lede-text">
+      <h1>Browse companies</h1>
+      <p>
+        <strong>{number.format(listings.length)} open roles</strong>{' at '}<strong>{hiring} companies</strong>{' in India'}{
+          companies.length > hiring && `, and ${companies.length - hiring} more employers we check every night`
+        }.
+      </p>
+    </div>
+  </section>
+
+  <form id="co-tools" class="co-tools" role="search">
+    <label class="find">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <span class="sr-only">Search companies</span>
+      <input type="search" name="q" placeholder={`Search ${companies.length} companies`} autocomplete="off" />
+    </label>
+    <fieldset class="seg" data-seg>
+      <legend class="sr-only">Which companies</legend>
+      <label><input type="radio" name="show" value="" checked /><span>All <b>{companies.length}</b></span></label>
+      <label><input type="radio" name="show" value="hiring" /><span>Hiring now <b>{hiring}</b></span></label>
+    </fieldset>
+    <p id="co-count" class="co-count" role="status">{companies.length} companies</p>
+  </form>
+
+  <div class="co-page">
+    <div>
+      {
+        letters.map((letter) => byLetter[letter] && (
+          <section class="co-sec" id={idOf(letter)} aria-label={letter === '#' ? 'Names starting with a number' : letter}>
+            <h2 class="co-letter">{letter}</h2>
+            <ul class="co-grid">
+              {byLetter[letter].map((company) => {
+                const Tag = company.open ? 'a' : 'div';
+                return (
+                  <li data-name={company.name.toLowerCase()} data-hiring={company.open ? '1' : undefined}>
+                    <Tag class="co-cell" href={company.open ? `/?company=${encodeURIComponent(company.name)}` : undefined}>
+                      <Crest company={company.name} />
+                      <h3 title={company.name}>{company.name}</h3>
+                      {company.open ? (
+                        <>
+                          <p class="co-open"><b>{company.open}</b> {company.open === 1 ? 'role' : 'roles'}</p>
+                          <p class="co-split">{split(company)}</p>
+                          <svg class="co-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                        </>
+                      ) : (
+                        <p class="co-split">Nothing open right now</p>
+                      )}
+                    </Tag>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))
+      }
+      <div id="co-none" class="void" hidden>
+        <span class="void-mark" aria-hidden="true"></span>
+        <h3>No companies match.</h3>
+        <p><button class="link" type="button" id="co-clear">Clear search</button></p>
+      </div>
+    </div>
+    <nav class="co-rail" aria-label="Jump to a letter">
+      {letters.map((letter) => byLetter[letter] && <a href={`#${idOf(letter)}`} aria-label={letter === '#' ? 'Numbers' : letter}>{letter}</a>)}
+    </nav>
+  </div>
+</Base>
+
+<script>
+  import { setUpSegs, syncSegs } from '../scripts/seg.ts';
+
+  const form = document.querySelector<HTMLFormElement>('#co-tools')!;
+  const count = document.querySelector<HTMLElement>('#co-count')!;
+  const none = document.querySelector<HTMLElement>('#co-none')!;
+  const sections = [...document.querySelectorAll<HTMLElement>('.co-sec')].map((section) => ({
+    section,
+    link: document.querySelector<HTMLAnchorElement>(`.co-rail a[href="#${section.id}"]`)!,
+    items: [...section.querySelectorAll<HTMLElement>('li')],
+  }));
+
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | RadioNodeList;
+
+  function render() {
+    const query = field('q').value.trim().toLowerCase();
+    const hiringOnly = field('show').value === 'hiring';
+    let shown = 0;
+    for (const { section, link, items } of sections) {
+      let here = 0;
+      for (const item of items) {
+        const fits = item.dataset.name!.includes(query) && (!hiringOnly || item.dataset.hiring === '1');
+        item.hidden = !fits;
+        if (fits) here++;
+      }
+      section.hidden = here === 0;
+      link.classList.toggle('is-empty', here === 0);
+      shown += here;
+    }
+    count.textContent = `${shown} ${shown === 1 ? 'company' : 'companies'}`;
+    none.hidden = shown > 0;
+    // The address keeps the choice, so going back from a company's roles returns to the same list.
+    const params = new URLSearchParams();
+    if (query) params.set('q', query);
+    if (hiringOnly) params.set('show', 'hiring');
+    history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
+    follow();
+  }
+
+  /** Marks the letter being read: the last section whose top has passed under the search bar. */
+  function follow() {
+    const line = form.getBoundingClientRect().bottom + 48;
+    const open = sections.filter(({ section }) => !section.hidden);
+    const atEnd = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    const current = atEnd ? open.at(-1) : (open.findLast(({ section }) => section.getBoundingClientRect().top <= line) ?? open[0]);
+    for (const { link } of sections) {
+      if (link === current?.link) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+  }
+
+  const params = new URLSearchParams(location.search);
+  field('q').value = params.get('q') ?? '';
+  if (params.get('show') === 'hiring') field('show').value = 'hiring';
+  setUpSegs();
+  render();
+
+  form.addEventListener('submit', (event) => event.preventDefault());
+  form.addEventListener('input', render);
+  document.querySelector('#co-clear')!.addEventListener('click', () => {
+    form.reset();
+    syncSegs();
+    render();
+    (field('q') as HTMLInputElement).focus();
+  });
+
+  let waiting = false;
+  addEventListener('scroll', () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => {
+      waiting = false;
+      follow();
+    });
+  }, { passive: true });
+</script>
