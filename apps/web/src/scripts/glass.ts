@@ -141,11 +141,14 @@ export function setUpGlass() {
   }).observe(document.querySelector('main')!, { childList: true, subtree: true });
 
   const follow = (event: PointerEvent) => {
-    const button = (event.target as Element).closest?.<HTMLElement>(BUTTONS);
-    if (!button) return;
-    const box = button.getBoundingClientRect();
-    button.style.setProperty('--lg-x', `${Math.round(event.clientX - box.left)}px`);
-    button.style.setProperty('--lg-y', `${Math.round(event.clientY - box.top)}px`);
+    // A button, and the job card it may sit on, each light up under the pointer.
+    for (const lit of [BUTTONS, '.row']) {
+      const element = (event.target as Element).closest?.<HTMLElement>(lit);
+      if (!element) continue;
+      const box = element.getBoundingClientRect();
+      element.style.setProperty('--lg-x', `${Math.round(event.clientX - box.left)}px`);
+      element.style.setProperty('--lg-y', `${Math.round(event.clientY - box.top)}px`);
+    }
   };
   document.addEventListener('pointermove', follow, { passive: true });
   document.addEventListener('pointerdown', follow, { passive: true });
