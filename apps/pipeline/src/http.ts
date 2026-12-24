@@ -32,7 +32,11 @@ export function resetPlatforms() {
   refusedBy.clear();
 }
 
-const platformOf = (url: string) => new URL(url).hostname.split('.').slice(-2).join('.');
+function platformOf(url: string) {
+  const { hostname } = new URL(url);
+  // Oracle runs separate servers for each employer.
+  return hostname.endsWith('.oraclecloud.com') ? hostname : hostname.split('.').slice(-2).join('.');
+}
 
 /** Waits longer between requests to this address's platform, when its robots.txt asks for that. */
 export function slowDown(url: string, ms: number) {
@@ -68,7 +72,8 @@ export async function getBytes(url: string, accept: string, maxBytes = 2_000_000
   return bytes;
 }
 
-async function get(url: string, accept: string): Promise<Response> {
+/** `json` is sent as the body of a POST. Without it this is a GET. */
+async function get(url: string, accept: string, json?: unknown): Promise<Response> {
   const platform = platformOf(url);
   for (let attempt = 1; ; attempt++) {
     await waitForTurn(platform);
@@ -76,7 +81,8 @@ async function get(url: string, accept: string): Promise<Response> {
     let wait = pause.retryMs * attempt;
     try {
       const res = await fetch(url, {
-        headers: { 'user-agent': USER_AGENT, accept },
+        headers: { 'user-agent': USER_AGENT, accept, ...(json !== undefined && { 'content-type': 'application/json' }) },
+        ...(json !== undefined && { method: 'POST', body: JSON.stringify(json) }),
         signal: AbortSignal.timeout(60_000),
       });
       if (res.ok) return res;
@@ -105,6 +111,11 @@ async function get(url: string, accept: string): Promise<Response> {
 
 export async function getJson(url: string): Promise<unknown> {
   return JSON.parse(await getText(url, 'application/json'));
+}
+
+/** For searches that are asked with a POST. It is retried as a GET is, so use it only to read. */
+export async function searchJson(url: string, query: unknown): Promise<unknown> {
+  return (await get(url, 'application/json', query)).json();
 }
 
 /**

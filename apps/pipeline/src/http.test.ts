@@ -58,3 +58,9 @@ test('a refused download is not retried, and the platform is left alone', async 
   await expect(getText('https://two.platform.test')).rejects.toThrow('left alone');
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+test('each Oracle employer has servers of its own, so they are paced and refused apart', async () => {
+  answers(new Response('', { status: 429 }), new Response('fine'));
+  await expect(getText('https://one.fa.em2.oraclecloud.com')).rejects.toThrow('HTTP 429');
+  expect(await getText('https://two.fa.em2.oraclecloud.com')).toBe('fine');
+});

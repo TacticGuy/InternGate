@@ -101,6 +101,41 @@ test('reads past robots.txt Disallow lines, and past a robots.txt that fails to 
   expect((await failing.board).jobs).toHaveLength(1);
 });
 
+test('reads a SuccessFactors page, whose job data is in attributes', async () => {
+  const marked = (place: string) => `<div itemscope itemtype="http://schema.org/JobPosting">${place}
+    <meta itemprop="datePosted" content="Wed Dec 09 00:00:00 UTC 2026"><meta itemprop="validThrough" content="Sun Jan 31 18:30:00 UTC 2027">
+    <span itemprop="title">Test &amp; Firmware Engineer</span>
+    <span itemprop="description"><p>Write firmware.</p></span><span itemprop="description"><p>Know C.</p></span></div>`;
+  const read1 = async (place: string) => (await read({ [SITEMAP]: sitemap(PUNE), [PUNE]: page1(marked(place)) }).board).jobs[0];
+  const page1 = (body: string) => `<html><body>${body}</body></html>`;
+
+  expect(await read1('<meta itemprop="streetAddress" content="Pune, IN, 411001">')).toMatchObject({
+    title: 'Test & Firmware Engineer',
+    locations: ['Pune, India'],
+    countryCode: 'IN',
+    description: expect.stringMatching(/Write firmware\.\s+Know C\./),
+    postedAt: '2026-12-09T00:00:00Z',
+  });
+  const parts = '<meta itemprop="addressLocality" content="Pune"><meta itemprop="addressRegion" content="MH"><meta itemprop="addressCountry" content="IN">';
+  expect((await read1(parts))?.locations).toEqual(['Pune, MH, India']);
+  // No place on the page: the link names it.
+  expect(await read1('')).toMatchObject({ locations: ['Pune'], countryCode: 'IN' });
+});
+
+test('reads a Phenom page without a JobPosting from its own data', async () => {
+  const job = { title: 'Graduate Engineer Trainee', description: '<p>Learn; build.</p>', postedDate: '2026-12-16T00:00:00.000+0000', type: 'Co-op/Intern', city: 'Bengaluru', state: 'Karnataka', country: 'India' };
+  const html = `<script>var phApp = phApp || {}; phApp.ddo = ${JSON.stringify({ jobDetail: { status: 200, data: { job } } })}; phApp.sessionParams = {};</script>`;
+  const board = await read({ [SITEMAP]: sitemap(PUNE), [PUNE]: html }).board;
+  expect(board.jobs[0]).toMatchObject({
+    title: 'Graduate Engineer Trainee',
+    locations: ['Bengaluru, Karnataka, India'],
+    countryCode: 'IN',
+    commitment: 'Co-op/Intern',
+    description: 'Learn; build.',
+    postedAt: '2026-12-16T00:00:00Z',
+  });
+});
+
 test('drops the country code Eightfold sites add to the region', async () => {
   const eightfold = { ...posting, jobLocation: { address: { addressLocality: 'Bengaluru', addressRegion: 'KA,IN', addressCountry: 'IN' } } };
   const board = await read({ [SITEMAP]: sitemap(PUNE), [PUNE]: page(eightfold) }).board;

@@ -1,3 +1,4 @@
+import { citiesIn } from '@interngate/core';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { DomUtils, parseDocument } from 'htmlparser2';
 import robotsParser from 'robots-parser';
@@ -6,7 +7,8 @@ import { getText, HttpError, slowDown, USER_AGENT } from '../http.ts';
 import { htmlToText, readPostings, type Board, type Connector, type Listing } from './connector.ts';
 
 // For employers that run their own careers site. Nothing here is specific to one employer: the site's sitemap
-// lists its job pages, and each page carries the job as schema.org JobPosting data, put there for search engines.
+// lists its job pages, and each page carries the job as schema.org JobPosting data, put there for search engines:
+// as a JSON block, or on SAP SuccessFactors sites as attributes on the page's own text.
 //
 // robots.txt is read for the pause between requests it asks for. Since the sourcing policy of 24 December 2026
 // its Disallow lines no longer stop the reader.
@@ -46,15 +48,23 @@ const jobPosting = z.object({
  */
 export const careersPage: Connector = async (token, isWanted) => {
   const sitemap = new URL(`https://${token}`);
-  const file = new URL(`../../out/pages/${sitemap.hostname}.json`, import.meta.url);
+  return withSavedPages(sitemap.hostname, (saved) => readCareersSite(sitemap, isWanted, getText, saved));
+};
+
+/** Whether a saved page is old enough to be opened again. */
+export const isStale = (page: SavedPages[string], now: number) => now - Date.parse(page.openedAt) > REOPEN_AFTER_DAYS * DAY;
+
+/** Lends `read` the job pages saved from this site, and saves them again afterwards, even when it fails halfway. */
+export async function withSavedPages(name: string, read: (saved: SavedPages) => Promise<Board>): Promise<Board> {
+  const file = new URL(`../../out/pages/${name}.json`, import.meta.url);
   const saved: SavedPages = await readFile(file, 'utf8').then(JSON.parse, () => ({}));
   try {
-    return await readCareersSite(sitemap, isWanted, getText, saved);
+    return await read(saved);
   } finally {
     await mkdir(new URL('.', file), { recursive: true });
     await writeFile(file, JSON.stringify(saved));
   }
-};
+}
 
 /** Adds the pages it opens to `saved`, and removes those the sitemap no longer lists. */
 export async function readCareersSite(
@@ -78,14 +88,24 @@ export async function readCareersSite(
     const words = linkWords(url);
     return isWanted({ title: words, locations: [words], countryCode: anyPlace ? 'IN' : null });
   });
+  return openJobPages(wanted, getPage, saved, now, maxPages);
+}
 
+/** Reads the job on each page, from `saved` where it was opened lately. Adds the pages it opens to `saved`. */
+export async function openJobPages(
+  wanted: string[],
+  getPage: (url: string) => Promise<string>,
+  saved: SavedPages,
+  now = Date.now(),
+  maxPages = MAX_PAGES,
+): Promise<Board> {
   const found: { url: string; posting: unknown }[] = [];
   let opened = 0;
   let failed = 0;
   let skipped = 0;
   for (const url of wanted) {
     let page = saved[url];
-    if (!page || now - Date.parse(page.openedAt) > REOPEN_AFTER_DAYS * DAY) {
+    if (!page || isStale(page, now)) {
       if (opened === maxPages) {
         skipped++;
         continue;
@@ -118,11 +138,13 @@ export async function readCareersSite(
       const parts = [address.addressLocality, region, inIndia ? 'India' : address.addressCountry];
       return { inIndia, name: parts.map((part) => part?.trim()).filter(Boolean).join(', ') };
     });
+    // Some sites name the place only in the link, as in "/job/Chennai-Software-Engineer/123".
+    const linkCities = places.length ? [] : citiesIn([linkWords(url)]);
     return {
       externalId: url,
       title: htmlToText(job.title),
-      locations: places.map(({ name }) => name).filter(Boolean),
-      countryCode: places.some(({ inIndia }) => inIndia) ? 'IN' : null,
+      locations: places.length ? places.map(({ name }) => name).filter(Boolean) : linkCities,
+      countryCode: places.some(({ inIndia }) => inIndia) || linkCities.length ? 'IN' : null,
       // "FULL_TIME" and "PART_TIME" are schema.org's spellings.
       commitment: job.employmentType?.join(', ').replaceAll('_', ' ') || null,
       workMode: job.jobLocationType === 'TELECOMMUTE' ? 'remote' : null,
@@ -187,7 +209,8 @@ function linkWords(url: string): string {
 }
 
 function findJobPosting(html: string): unknown {
-  const scripts = DomUtils.getElementsByTagName('script', parseDocument(html));
+  const document = parseDocument(html);
+  const scripts = DomUtils.getElementsByTagName('script', document);
   for (const script of scripts) {
     if (script.attribs.type?.toLowerCase() !== 'application/ld+json') continue;
     let data: unknown;
@@ -203,7 +226,74 @@ function findJobPosting(html: string): unknown {
       if ([type].flat().includes('JobPosting')) return item;
     }
   }
-  return null;
+  return findMarkedUpJob(document) ?? findPhenomJob(html);
+}
+
+const phenomJob = z.object({
+  jobDetail: z.object({
+    data: z.object({
+      job: z.object({
+        title: z.string(),
+        description: z.string(),
+        postedDate: text,
+        type: text,
+        city: text,
+        state: text,
+        country: text,
+      }),
+    }),
+  }),
+});
+
+/** Some Phenom pages, often those of trainee roles, have no JobPosting. The job is then in the page's own data. */
+function findPhenomJob(html: string): unknown {
+  const data = html.match(/phApp\.ddo\s*=\s*(\{[\s\S]*?\});\s*phApp\./)?.[1];
+  if (!data) return null;
+  let page: unknown;
+  try {
+    page = JSON.parse(data);
+  } catch {
+    return null;
+  }
+  const found = phenomJob.safeParse(page);
+  if (!found.success) return null;
+  const { title, description, postedDate, type, city, state, country } = found.data.jobDetail.data.job;
+  return {
+    '@type': 'JobPosting',
+    title,
+    description,
+    datePosted: postedDate,
+    employmentType: type,
+    jobLocation: { address: { addressLocality: city, addressRegion: state, addressCountry: country } },
+  };
+}
+
+/** The job on a SuccessFactors page, whose parts are marked with `itemprop`, in the shape of a JSON block. */
+function findMarkedUpJob(document: ReturnType<typeof parseDocument>): unknown {
+  const job = DomUtils.findOne((el) => /schema\.org\/JobPosting$/i.test(el.attribs.itemtype ?? ''), document.children);
+  if (!job) return null;
+  const marked = (name: string) => DomUtils.findAll((el) => el.attribs.itemprop === name, job.children);
+  const value = (name: string) => marked(name)[0]?.attribs.content?.trim() || null;
+  // Dates look like "Wed Dec 09 00:00:00 UTC 2026".
+  const day = (name: string) => {
+    const date = new Date(value(name) ?? NaN);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+  };
+  // Some sites give only "Pune, IN" or "Bangalore, IN, 562122".
+  const street = value('streetAddress')?.match(/^(.+?),\s*([A-Z]{2})\b/);
+  const address = {
+    addressLocality: value('addressLocality') ?? street?.[1] ?? null,
+    addressRegion: value('addressRegion'),
+    addressCountry: value('addressCountry') ?? street?.[2] ?? null,
+  };
+  return {
+    '@type': 'JobPosting',
+    title: marked('title').map((el) => DomUtils.textContent(el).trim())[0],
+    description: marked('description').map((el) => DomUtils.getInnerHTML(el)).join('<br>'),
+    datePosted: day('datePosted'),
+    validThrough: day('validThrough'),
+    ...(address.addressLocality && { jobLocation: { address } }),
+  };
 }
 
 function hasEnded(posting: unknown, now: number): boolean {

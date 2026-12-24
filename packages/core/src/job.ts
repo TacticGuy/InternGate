@@ -6,7 +6,7 @@ export const webUrl = z.url({ protocol: /^https?$/ });
 export const employmentType = z.enum(['internship', 'fulltime']);
 export const workMode = z.enum(['onsite', 'hybrid', 'remote']);
 export const jobStatus = z.enum(['open', 'closed']);
-export const atsType = z.enum(['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'workday', 'workable', 'zoho', 'careers-page']);
+export const atsType = z.enum(['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'workday', 'workable', 'zoho', 'keka', 'oracle', 'phenom', 'amazon', 'careers-page']);
 
 /** What every connector returns: the posting as the employer wrote it, before filtering or AI. */
 export const rawJob = z.object({
