@@ -1,3 +1,4 @@
+export * from './category.ts';
 export * from './city.ts';
 export * from './job.ts';
 export * from './listing.ts';
