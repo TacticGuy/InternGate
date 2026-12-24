@@ -237,7 +237,8 @@ svg { flex: none; }
 
 /* ---- Board: list on the left, the chosen role on the right ------------- */
 .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 37.5rem); gap: 1.75rem; align-items: start; padding: 1.25rem 0 4rem; }
-.feed-head { display: flex; align-items: center; gap: 1rem; min-height: 2rem; margin-bottom: 0.5rem; color: var(--ink-2); font-size: 0.8125rem; }
+.feed-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 1rem; margin-bottom: 0.75rem; }
+.feed-head { display: flex; align-items: center; gap: 1rem; min-height: 2rem; margin: 0; color: var(--ink-2); font-size: 0.8125rem; }
 .feed { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
 
 .row {
@@ -668,6 +669,9 @@ a.co-cell:focus-visible { outline-offset: -3px; border-radius: var(--r-card); }
   .sec { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 2rem 0; }
 }
 @media (max-width: 36rem) {
+  #field { width: 100%; justify-content: space-between; }
+  #field label > span { gap: 5px; padding-inline: 8px; }
+  #field label b { padding-inline: 5px; }
   .row { grid-template-columns: 40px minmax(0, 1fr); gap: 12px 14px; padding: 16px; }
   .row .crest { width: 40px; height: 40px; font-size: 0.9375rem; }
   .age { top: 16px; right: 16px; }
@@ -685,6 +689,7 @@ a.co-cell:focus-visible { outline-offset: -3px; border-radius: var(--r-card); }
   .co-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 24rem) {
+  #field label > span { gap: 4px; padding-inline: 6px; }
   .brand span { display: none; }
 }
 

@@ -1,5 +1,5 @@
 ---
-import type { SiteData, SiteListing } from '@interngate/core';
+import { categories, categoryOf, type Category, type SiteData, type SiteListing } from '@interngate/core';
 import { age, experience, isFresh, jobPath, pay, place, typeName } from '../lib/format.ts';
 import Crest from './Crest.astro';
 import LogoCloud from './LogoCloud.astro';
@@ -20,6 +20,13 @@ const cityOptions = counted(listings.flatMap((job) => job.cities)).sort((a, b) =
 const companyOptions = counted(listings.map((job) => job.company)).sort((a, b) => byName(a.label, b.label));
 const busiest = companyOptions.toSorted((a, b) => b.count - a.count || byName(a.label, b.label)).map(({ value }) => value);
 const any = { value: '', label: 'Any' };
+
+const category = new Map(listings.map((job) => [job.slug, categoryOf({ title: job.title, skills: job.details?.skills })]));
+const categoryNames: Record<Category, { label: string; title?: string }> = {
+  software: { label: 'Software' },
+  hardware: { label: 'Hardware' },
+  misc: { label: 'Misc', title: 'Mechanical, civil, electrical, IT support, business systems and other engineering roles' },
+};
 
 const experienceLabel = (job: SiteListing) =>
   experience(job) ?? (job.type === 'internship' ? null : 'Experience not stated');
@@ -60,10 +67,27 @@ const experienceLabel = (job: SiteListing) =>
 
 <div class="board">
   <div class="feed-col">
-    <p class="feed-head" role="status">
-      <span id="count">{listings.length} roles</span>
-      <button id="clear" class="link" type="button" hidden>Clear filters</button>
-    </p>
+    <div class="feed-bar">
+      <p class="feed-head" role="status">
+        <span id="count">{listings.length} roles</span>
+        <button id="clear" class="link" type="button" hidden>Clear filters</button>
+      </p>
+      {/* Beside the list it sorts, but part of the filter form above. */}
+      <fieldset class="seg" id="field" data-seg>
+        <legend class="sr-only">Field</legend>
+        <label><input type="radio" name="cat" value="" form="filters" checked /><span>All</span></label>
+        {
+          categories.map((value) => (
+            <label title={categoryNames[value].title}>
+              <input type="radio" name="cat" value={value} form="filters" />
+              <span>
+                {categoryNames[value].label} <b data-count={value}>{[...category.values()].filter((c) => c === value).length}</b>
+              </span>
+            </label>
+          ))
+        }
+      </fieldset>
+    </div>
     <ul id="jobs" class="feed">
       {
         newestFirst.map((job) => {
@@ -76,6 +100,7 @@ const experienceLabel = (job: SiteListing) =>
               class="row"
               data-slug={job.slug}
               data-type={job.type}
+              data-cat={category.get(job.slug)}
               data-company={job.company}
               data-cities={job.cities.join('|')}
               data-years={job.minYears ?? ''}
@@ -156,6 +181,7 @@ const experienceLabel = (job: SiteListing) =>
   const pagerRow = pager.querySelector<HTMLElement>('.pg-row')!;
   // beUI's pagination: a solid pill glides to the page being read.
   const pill = glider(pager, 'pg-pill');
+  const field = document.querySelector<HTMLElement>('#field')!;
   const logos = document.querySelector<HTMLElement>('.lc');
   const pane = document.querySelector<HTMLElement>('#pane')!;
   const idle = document.querySelector<HTMLElement>('#pane-idle')!;
@@ -186,6 +212,7 @@ const experienceLabel = (job: SiteListing) =>
     return (get('sort') === 'company' ? byCompany : newest).filter(
       ({ dataset: data }) =>
         (!get('type') || data.type === get('type')) &&
+        (!get('cat') || data.cat === get('cat')) &&
         (!get('city') || data.cities!.split('|').includes(get('city'))) &&
         (!get('company') || data.company === get('company')) &&
         (!get('mode') || data.remote === '1') &&
@@ -232,6 +259,15 @@ const experienceLabel = (job: SiteListing) =>
     pillHome();
   }
 
+  /** How many roles each field would show with the other filters as they are. */
+  function countFields(params: URLSearchParams) {
+    const others = new URLSearchParams(params);
+    others.delete('cat');
+    const found = matching(others);
+    for (const badge of field.querySelectorAll<HTMLElement>('[data-count]'))
+      badge.textContent = String(found.filter((row) => row.dataset.cat === badge.dataset.count).length);
+  }
+
   let shownCount = '';
   function render() {
     const params = chosen();
@@ -250,6 +286,7 @@ const experienceLabel = (job: SiteListing) =>
     none.hidden = found.length > 0;
     clear.hidden = [...params.keys()].every((key) => key === 'sort');
     drawPager(pages);
+    countFields(params);
     for (const logo of logos?.querySelectorAll<HTMLElement>('[data-company]') ?? [])
       logo.classList.toggle('is-chosen', logo.dataset.company === params.get('company'));
 
@@ -403,6 +440,11 @@ const experienceLabel = (job: SiteListing) =>
     page = 1;
     render();
   });
+  // Outside the form's own element, so its events do not pass through it.
+  field.addEventListener('input', () => {
+    page = 1;
+    render();
+  });
   form.addEventListener('submit', (event) => event.preventDefault());
 
   // A logo beside the headline shows that employer's roles, and clicking it again shows everyone's.
@@ -435,7 +477,7 @@ const experienceLabel = (job: SiteListing) =>
   });
 
   setUpPicks(form);
-  setUpSegs(form);
+  setUpSegs();
   restore();
   render();
   // AutoAnimate (MIT, auto-animate.formkit.com) slides cards in and out as filters and pages change.
