@@ -176,6 +176,22 @@ export function savedReading(saved: SavedDetails, job: RawJob, atLeast: Reader =
   return null;
 }
 
+/** `own` plus the valid readings it lacks from `other`. Its own reading of a posting is never replaced. */
+export function addReadings(own: SavedDetails, other: Record<string, unknown>) {
+  const details = { ...own };
+  let added = 0;
+  let invalid = 0;
+  for (const [key, value] of Object.entries(other)) {
+    if (Object.hasOwn(details, key)) continue;
+    const reading = jobDetails.safeParse(value);
+    if (reading.success && /^[0-9a-f]{64}$/.test(key)) {
+      details[key] = reading.data;
+      added++;
+    } else invalid++;
+  }
+  return { details, added, invalid };
+}
+
 export async function readPosting(reader: Reader, job: RawJob) {
   const { answer, tokens } = await reader.ask(`<posting>\n${posting(job)}\n</posting>`);
   return { details: keepProven(jobDetails.parse(answer), posting(job)), tokens };

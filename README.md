@@ -56,9 +56,12 @@ Setup, once:
   Cloudflare's "Edit Cloudflare Workers" template, and `CLOUDFLARE_ACCOUNT_ID`.
 - **Variable** (same page, Variables), optional: `CRAWLER_USER_AGENT`, how the crawler names itself, with a contact
   address. Without it, the crawler points to this repository.
-- **Readings copy**: GitHub keeps each run's data for the next one, but deletes it after 7 days without a run. The first
-  run, and any run after such a gap, starts from `details.json` attached to a release named `readings` when there is one,
-  instead of reading every posting again. Refresh it now and then with the `readings` file each run keeps for 30 days.
+- **Readings copy**: every run adds the readings in `details.json`, attached to a release named `readings`, to its own.
+  GitHub keeps its own copy between runs, but deletes it after 7 days without one; the release then fills the gap.
+
+To read many postings faster, use a computer with a graphics card: run `npm run survey`, then `npm run enrich`. Then open
+the `readings` release on GitHub, choose Edit, remove the old `details.json`, attach the new one from
+`apps/pipeline/out/`, and choose Update release. The next run uses it.
 
 GitHub pauses scheduled runs in a public repository after 60 days without a commit. Re-enable it from the Actions tab.
 Run it by hand from Actions > Nightly update > Run workflow.

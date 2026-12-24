@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { JobDetails, RawJob } from '@interngate/core';
 import { afterEach, expect, test, vi } from 'vitest';
-import { CannotRead, detailsKey, joinStream, readers, readPosting, savedReading } from './details.ts';
+import { addReadings, CannotRead, detailsKey, joinStream, readers, readPosting, savedReading } from './details.ts';
 
 const job: RawJob = {
   externalId: '1',
@@ -91,6 +91,14 @@ test("Claude's reading is preferred, and the local one does not stand in for it"
   expect(savedReading(saved, job, readers.claude)).toBeNull();
   const better = { ...details, summary: 'Better.' };
   expect(savedReading({ ...saved, [detailsKey(readers.claude, job)]: better }, job)).toBe(better);
+});
+
+test("another copy's readings are added without replacing any or taking in broken ones", () => {
+  const [mine, theirs, broken] = ['a', 'b', 'c'].map((c) => c.repeat(64)) as [string, string, string];
+  const own = { [mine]: details };
+  const other = { [mine]: { ...details, summary: 'Other.' }, [theirs]: details, [broken]: { summary: '' }, notAKey: details };
+  expect(addReadings(own, other)).toEqual({ details: { [mine]: details, [theirs]: details }, added: 1, invalid: 2 });
+  expect(own).toEqual({ [mine]: details });
 });
 
 test('a streamed answer is joined, even when its lines arrive in pieces', async () => {

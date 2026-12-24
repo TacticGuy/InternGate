@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # The release holding a copy of the readings, used only when GitHub has lost its own copy.
+  # The release holding a copy of the readings, such as ones made on a laptop. Its new ones are added every night.
   READINGS_RELEASE: readings
   OLLAMA_VERSION: 0.40.13
   # How the crawler names itself to employers' sites. Set the repository variable to add a contact address.
@@ -41,20 +41,22 @@ jobs:
 
       # The last run's boards, page copies and readings, so nothing is read twice.
       - name: Restore the last run's data
-        id: restore
         uses: actions/cache/restore@v4
         with:
           path: apps/pipeline/out
           key: pipeline-out-${{ github.run_id }}
           restore-keys: pipeline-out-
-      - name: Start from the readings copy, if GitHub's own copy is gone
-        if: steps.restore.outputs.cache-matched-key == ''
+      # Also what the night starts from if GitHub has lost its own copy. A failure only means more to read.
+      - name: Add the readings copy from the release
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p apps/pipeline/out
-          gh release download "$READINGS_RELEASE" --pattern details.json --dir apps/pipeline/out \
-            || echo "::warning::No readings copy found. Every posting will be read again, over several nights."
+          if gh release download "$READINGS_RELEASE" --pattern details.json --dir "$RUNNER_TEMP/readings"; then
+            node apps/pipeline/src/add-readings.ts "$RUNNER_TEMP/readings/details.json"
+          else
+            echo "::warning::No readings copy found in the release. Using only GitHub's own."
+          fi
 
       - name: Collect the jobs
         id: survey
