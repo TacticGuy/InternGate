@@ -103,6 +103,9 @@ test.each([
   ['Intern, India R&D', 'Open to students of computer science.'],
   ['Interim Engineering Intern_2027_SW', ''],
   ['Apprentice - Electrical Engineering', ''],
+  ['Intern - SQA', ''],
+  ['Intern - IC Design', ''],
+  ['Intern - Design Validation', ''],
 ])('lists "%s" as an internship', (title, description) => {
   expect(judge(job({ title, description }))).toMatchObject({ keep: true, employmentType: 'internship' });
 });
