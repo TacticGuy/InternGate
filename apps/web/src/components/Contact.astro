@@ -7,6 +7,6 @@ interface Props {
 }
 
 const { subject } = Astro.props;
-const href = CONTACT_EMAIL && `mailto:${CONTACT_EMAIL}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
+const href = `mailto:${CONTACT_EMAIL}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
 ---
-{CONTACT_EMAIL ? <a href={href}>{CONTACT_EMAIL}</a> : <span class="soon">our contact address (coming soon)</span>}
+<a href={href}>{CONTACT_EMAIL}</a>
