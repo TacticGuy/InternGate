@@ -141,8 +141,8 @@ export function setUpGlass() {
   }).observe(document.querySelector('main')!, { childList: true, subtree: true });
 
   const follow = (event: PointerEvent) => {
-    // A button, and the job card it may sit on, each light up under the pointer.
-    for (const lit of [BUTTONS, '.row']) {
+    // A button, and the job card it may sit on, each light up under the pointer. So do the boxes beside the list.
+    for (const lit of [BUTTONS, '.row, .pane-idle, .pane']) {
       const element = (event.target as Element).closest?.<HTMLElement>(lit);
       if (!element) continue;
       const box = element.getBoundingClientRect();

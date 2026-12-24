@@ -239,7 +239,10 @@ svg { flex: none; }
   padding: 20px;
   border: 1px solid var(--rule);
   border-radius: var(--r-card);
-  /* Glossy: light falls on the top edge, and under the pointer a soft glow follows (src/scripts/glass.ts). */
+}
+/* Glossy surfaces, the job cards and the boxes beside them: light falls on the top edge, and under the pointer a
+   soft glow follows (src/scripts/glass.ts). */
+.row, .pane-idle, .pane {
   background:
     radial-gradient(340px at var(--lg-x, 50%) var(--lg-y, 0px), rgb(var(--gloss) / calc(var(--gloss-glow) * var(--row-glow))), transparent 70%),
     linear-gradient(rgb(var(--gloss) / var(--gloss-top)), transparent 88px),
@@ -248,7 +251,7 @@ svg { flex: none; }
   transition: --row-glow 0.3s var(--ease-out), border-color 0.22s var(--ease-out), background-color 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out), scale 0.34s var(--spring-press);
 }
 @media (hover: hover) {
-  .row:hover { --row-glow: 1; border-color: color-mix(in oklab, var(--ink) 24%, transparent); background-color: var(--card-hover); box-shadow: inset 0 1px 0 rgb(255 255 255 / var(--gloss-edge)), 0 0 0 3px color-mix(in oklab, var(--ink) 5%, transparent); }
+  :is(.row, .pane-idle, .pane):hover { --row-glow: 1; border-color: color-mix(in oklab, var(--ink) 24%, transparent); background-color: var(--card-hover); box-shadow: inset 0 1px 0 rgb(255 255 255 / var(--gloss-edge)), 0 0 0 3px color-mix(in oklab, var(--ink) 5%, transparent); }
 }
 /* Pressing the card dips it, but pressing a button on it moves only the button. */
 .row:active:not(:has(.row-acts :active)) { scale: 0.99; }
@@ -344,19 +347,34 @@ svg { flex: none; }
 .ds-glyph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; line-height: 1; }
 
 /* Empty states. */
-.void, .pane-idle { display: grid; place-items: center; text-align: center; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--card); }
-.void { padding: 66px 20px; }
+.void, .pane-idle { display: grid; place-items: center; text-align: center; border: 1px solid var(--rule); border-radius: var(--r-card); }
+.void { padding: 66px 20px; background: var(--card); }
 .void h3 { font-size: 1.25rem; }
 .void p { margin-top: 8px; color: var(--ink-3); font-size: 0.875rem; }
 .void-mark { position: relative; display: block; width: 46px; height: 46px; margin: 0 auto 20px; border: 1px solid var(--rule-2); border-radius: 50%; }
 .void-mark::after { content: ''; position: absolute; inset: 12px; border: 1px solid var(--rule-2); border-radius: 50%; }
+
+/* A radar: rings spread from a blue dot and fade, one after another. The delays are negative so that it is
+   already running when the page opens. */
+.radar { position: relative; display: block; width: 88px; height: 88px; margin: 0 auto 20px; }
+.radar::after { content: ''; position: absolute; inset: 0; width: 6px; height: 6px; margin: auto; border-radius: 50%; background: var(--accent); }
+.radar i { position: absolute; inset: 0; border: 1px solid color-mix(in oklab, var(--ink) 80%, transparent); border-radius: 50%; animation: radar 2.8s cubic-bezier(0.3, 0.5, 0.5, 1) infinite; }
+.radar i:nth-child(2) { animation-delay: -0.93s; }
+.radar i:nth-child(3) { animation-delay: -1.87s; }
+@keyframes radar { from { opacity: 0.9; transform: scale(0.15); } to { opacity: 0; transform: none; } }
+/* Without motion, three still rings. */
+@media (prefers-reduced-motion: reduce) {
+  .radar i { opacity: 0.3; }
+  .radar i:nth-child(2) { opacity: 0.5; transform: scale(0.66); }
+  .radar i:nth-child(3) { opacity: 0.8; transform: scale(0.33); }
+}
 
 /* The chosen role, beside the list. */
 .pane-col { position: sticky; top: calc(var(--bar-h) + 16px); }
 .pane-idle { min-height: 380px; padding: 84px 30px; }
 .pane-idle p { font-size: 1.125rem; font-weight: 500; letter-spacing: -0.02em; }
 .pane-idle p span { display: block; margin-top: 9px; color: var(--ink-2); font-size: 0.84375rem; font-weight: 400; letter-spacing: 0; }
-.pane { max-height: calc(100vh - var(--bar-h) - 32px); overflow: auto; overscroll-behavior: contain; padding: 26px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--card); scrollbar-width: thin; }
+.pane { max-height: calc(100vh - var(--bar-h) - 32px); overflow: auto; overscroll-behavior: contain; padding: 26px; border: 1px solid var(--rule); border-radius: var(--r-card); scrollbar-width: thin; }
 .pane:focus { outline: 0; }
 .pane.is-in { animation: pane-in 0.45s var(--ease-out) both; }
 @keyframes pane-in { from { opacity: 0; transform: translateY(8px); } }
