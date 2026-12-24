@@ -62,6 +62,9 @@ jobs:
         id: survey
         continue-on-error: true
         timeout-minutes: 120
+        env:
+          # A secret only so the address stays out of the public log.
+          JOB_FEED_URL: ${{ secrets.JOB_FEED_URL }}
         run: npm run survey
 
       # Each employer's logo, from its own website or Wikidata. Logos are refreshed monthly, so most nights this

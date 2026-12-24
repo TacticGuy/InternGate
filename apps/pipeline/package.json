@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "survey": "node src/survey.ts",
+    "survey": "node --env-file-if-exists=../../.env src/survey.ts",
     "enrich": "node --env-file-if-exists=../../.env src/enrich.ts",
     "add-readings": "node src/add-readings.ts",
     "check-site": "node src/check-site.ts",
