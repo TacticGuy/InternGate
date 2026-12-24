@@ -101,9 +101,11 @@ This is the biggest project risk, so settle it first.
 | Open | Workday | Largest direct source here. Its career-site JSON is undocumented and each employer differs. Its Cloudflare front end refuses our pipeline's requests. |
 | 1 | Workable | Documented feed of all its jobs, made for job boards. One download an hour. Built. |
 | 1 | Employers' own careers sites | One connector reads the job data each page carries for search engines. Built. |
-| 2 | Keka | Career pages allowed by robots.txt, but no documentation found. |
-| Open | Oracle Cloud, Darwinbox | See the rules check below. |
-| 3 | Large single employers (Amazon and similar) | One connector each. Add only when the volume justifies it. |
+| 1 | Keka | Each employer's career page reads one public list of its open jobs. Built 24 December 2026. |
+| 1 | Oracle Cloud | The job search its career sites use. Built 24 December 2026. |
+| 1 | Phenom | The job search its career sites use, then each job page. Built 24 December 2026. |
+| Open | Darwinbox | Not built. |
+| 3 | Large single employers | One connector each, only when the volume justifies it. Amazon built 24 December 2026. |
 | 4 | Employer submissions | Highest quality, but needs an audience first. |
 
 **LinkedIn:** no longer ruled out by this plan (see the sourcing policy). About 93% of the reference site's jobs are LinkedIn job posts. LinkedIn's own terms prohibit scraping and it enforces them, so any LinkedIn source carries that risk, and access can be cut off at any time.
@@ -219,6 +221,42 @@ The site shows 288 after merging repeated postings: Zoho 140, Workable 58, Green
 | AstraZeneca, Moody's | 0, but Indian roles listed | TalentBrew |
 
 All 13 are added. Intuit and L3Harris showed no suitable Indian links, and Cisco, Eaton and Expedia have no job sitemap, so they are not added. ABB, Adobe, GE HealthCare, HPE, Mastercard, Thermo Fisher and RTX use sitemap indexes whose links do not name the place: they need `#any-place` and would open many pages for each Indian role, so they come next, one at a time.
+
+**Search for missing employers, 24 December 2026.** Common Crawl's index was used to find boards on Greenhouse, Ashby, Keka, Oracle Cloud, SmartRecruiters and Zoho, and large employers' sites were tried one by one. An employer was added only when the pipeline's own filter kept at least one of its roles, and its name was confirmed. HSBC and Infineon are the exceptions: nothing kept that day, but they list many Indian roles. This added 287 employers, 539 in all, on eleven hiring systems.
+
+A full collection read all 539 boards and 32,254 postings in 19 minutes, with many job pages already saved. It kept 2,401 roles at 432 employers, 1,996 after merging repeats. A first run with nothing saved opens about 3,900 more pages, at most about 630 in one lane, so it should still fit the nightly limit of 120 minutes.
+
+| System | Kept |
+|---|---|
+| Oracle Cloud | 516 |
+| Careers sites | 456 |
+| Phenom | 410 |
+| SmartRecruiters | 236 |
+| Amazon | 173 |
+| Keka | 166 |
+| Zoho Recruit | 163 |
+| Greenhouse | 153 |
+| Workable | 58 |
+| Ashby | 45 |
+| Lever | 25 |
+
+1,683 postings still wait for the AI reading. GitHub's computers read about 25 a night, a laptop with a graphics card about one a minute.
+
+- **Keka.** One request per employer, to the public list its career page reads. The stated experience is put at the top of the description so the filter sees it.
+- **Oracle Cloud.** Uses the search behind each career site, narrowed to India, and opens only suitable postings. Each employer has its own server, so requests are paced per server. One employer can have several sites; take the one that covers the others.
+- **Phenom.** Uses the search behind each career site, then the job pages. The address must include the right language part (`global/en`, `us/en` or `gb/en`), or the job pages come back empty.
+- **Amazon.** Its own job search, for India.
+- **Careers sites.** The connector also reads SuccessFactors pages, which mark up the job in the page itself. The Phenom sites listed above as "come next" now use the Phenom connector.
+- **Collection.** Careers sites, Oracle and Phenom employers are read eight at a time, because each is a different server. Opened postings are saved for 14 days.
+
+Not added:
+
+| Employers | Why |
+|---|---|
+| Wipro, Standard Chartered, Volvo, Danfoss, Worldline, Syensqo | Their sites refuse our pipeline (HTTP 403) |
+| Deloitte, PwC, UST, Google, Apple, IBM, Accenture | No readable job list found |
+| Hotel groups, staffing agencies, AI-trainer gigs | Not engineering employers, or not the real employer |
+| Two Oracle sites (`eijc`, `hcib`) | Employer could not be confirmed |
 
 **Workday employers through their own careers sites, 23 December 2026.** Workday sites answered `curl` but refused our pipeline's requests (Node) with HTTP 429 at once, the same crawler name and pages seconds apart. Their Cloudflare front end turns away the program, not the rate, which probably explains December too. We do not get round that by imitating another program. Instead we checked large Workday employers' own careers sites from Node, like the pipeline, and read their terms.
 
