@@ -64,7 +64,7 @@ jobs:
         timeout-minutes: 120
         run: npm run survey
 
-      # Each employer's icon from its own website. Logos are refreshed monthly, so most nights this
+      # Each employer's logo, from its own website or Wikidata. Logos are refreshed monthly, so most nights this
       # fetches nothing and only copies the saved ones into the site. A failure leaves letter badges.
       - name: Fetch employer logos
         continue-on-error: true
