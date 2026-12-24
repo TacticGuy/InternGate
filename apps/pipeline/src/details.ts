@@ -2,6 +2,10 @@ import { createHash } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { jobDetails, keepProven, type JobDetails, type RawJob } from '@interngate/core';
+import { CannotRead } from './cannot-read.ts';
+import { askGoogle } from './google.ts';
+
+export { CannotRead };
 
 const SYSTEM = `You read one job posting and extract facts for a job board used by engineering students and recent graduates in India. They use your answer to decide whether the job suits them before opening the employer's page, so a wrong fact costs them more than a missing one.
 
@@ -23,9 +27,8 @@ deadline: the last date to apply. Null when the year is not given.`;
 const posting = ({ title, description }: RawJob) => `${title}\n\n${description}`;
 
 const answerFormat = zodOutputFormat(jobDetails);
-
-/** A failure that every other posting would meet too, so the run should end. */
-export class CannotRead extends Error {}
+/** For models that are shown the answer's shape instead of being held to it. */
+const SYSTEM_WITH_SHAPE = `${SYSTEM}\n\nAnswer with JSON that fits this schema:\n${JSON.stringify(answerFormat.schema)}`;
 
 export interface Reader {
   model: string;
@@ -128,7 +131,7 @@ async function askOllama(text: string, think: boolean) {
       // A normal answer takes about 1,000 tokens with its thinking. The limit stops one that goes round in circles.
       options: { temperature: 0, num_ctx: CONTEXT, num_gpu: 99, num_predict: 2200 },
       messages: [
-        { role: 'system', content: `${SYSTEM}\n\nAnswer with JSON that fits this schema:\n${JSON.stringify(answerFormat.schema)}` },
+        { role: 'system', content: SYSTEM_WITH_SHAPE },
         { role: 'user', content: text },
       ],
     }),
@@ -156,9 +159,19 @@ const local: Reader = {
   },
 };
 
-export const readers = { claude, local };
+/** Free models on Google's computers. google.ts picks one for each posting. */
+const google: Reader = {
+  // One name for all of them, so a posting read by one is not read again by another.
+  model: 'google-free',
+  // Several are waited for at once. google.ts keeps the requests within the limits.
+  atOnce: 12,
+  price: null,
+  ask: (text) => askGoogle(SYSTEM_WITH_SHAPE, text),
+};
+
+export const readers = { claude, google, local };
 /** The most trusted first. Its reading of a posting is shown when there are several. */
-const BEST_FIRST = [claude, local];
+const BEST_FIRST = [claude, google, local];
 
 /** What has been read, by `detailsKey`. */
 export type SavedDetails = Record<string, JobDetails>;

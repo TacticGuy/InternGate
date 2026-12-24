@@ -17,8 +17,10 @@ The survey fills the site with live listings. It takes about 30 minutes, and the
 No accounts or keys are needed for that.
 
 Role pages also show a summary, skills, pay and eligibility once an AI model has read the posting.
-A free model does this on your own computer: install [Ollama](https://ollama.com), run `ollama pull qwen3:8b` (5 GB) once,
-then try a few first with `npm run enrich -- --limit 5`.
+The fast free way is Google's free models: get a key at [Google AI Studio](https://aistudio.google.com/apikey)
+and put it in `.env` as `GEMINI_API_KEY`. Google may use the text sent to it, which here is only published postings.
+Without a key, a model on your own computer does it: install [Ollama](https://ollama.com) and run
+`ollama pull qwen3:8b` (5 GB) once. Either way, try a few first with `npm run enrich -- --limit 5`.
 
 | Command | What it does |
 |---|---|
@@ -28,7 +30,8 @@ then try a few first with `npm run enrich -- --limit 5`.
 | `npm run survey` | Reads every employer's live job board, reports how many roles qualify and gives them to the local site. Pauses 1 to 5 seconds between requests, so allow about 30 minutes. Pages on employers' own careers sites are kept for two weeks, so later runs open only new ones. |
 | `npm run survey -- --cached` | Reports again on the last download, after a filter change |
 | `npm run survey -- --ats lever` | Downloads one hiring system again and keeps the last download of the others |
-| `npm run enrich` | Has the local model read each listed posting that is new or changed, and adds the results to the local site. Saves after each posting, so it can be stopped and run again. Skips a posting that failed on two runs until it changes. |
+| `npm run enrich` | Has the AI model read each listed posting that is new or changed, and adds the results to the local site. Saves after each posting, so it can be stopped and run again. Skips a posting that failed on two runs until it changes. |
+| `npm run enrich -- --with local` | Uses the model on this computer even when `GEMINI_API_KEY` is set |
 | `npm run enrich -- --with claude` | Uses Claude instead. Costs money and needs `ANTHROPIC_API_KEY` in `.env`. |
 | `npm run enrich -- --dry-run` | Counts what would be read |
 | `npm run enrich -- --minutes 210` | Starts no new reading after 210 minutes. The rest wait for the next run. |
@@ -44,8 +47,9 @@ Until launch it is closed to search engines: `robots.txt` blocks them and every 
 [`.github/workflows/nightly.yml`](.github/workflows/nightly.yml) runs at 2 am India time on GitHub's computers:
 
 1. Collects the jobs. A board that fails keeps its last good copy for 3 days, then its roles are taken down.
-2. Has the AI read new postings for up to 210 minutes. There is no graphics card there, so each posting takes 7 to 11
-   minutes: about 20 a night, against 3 or 4 new roles a day. Any left over wait for the next night.
+2. Has the AI read new postings for up to 210 minutes, internships first. Google's free models do this when the
+   `GEMINI_API_KEY` secret is set, about 1,000 postings a day. Without it, a model runs on GitHub's computer, which has no graphics card and manages
+   about 20 postings a night. Any left over wait for the next night.
 3. Checks the result (`npm run check-site`), saves the data for the next run, and publishes to Cloudflare.
 
 If anything goes wrong the run fails and GitHub emails the repository owner. A failed check publishes nothing.
@@ -56,12 +60,13 @@ Setup, once:
   Cloudflare's "Edit Cloudflare Workers" template, and `CLOUDFLARE_ACCOUNT_ID`. Also
   `JOB_FEED_URL`, the address of the job file that lists Juspay and the Workday employers; without it, their roles are taken
   down after 3 days.
+- **Secret for summaries**: `GEMINI_API_KEY`, a free key from [Google AI Studio](https://aistudio.google.com/apikey).
 - **Variable** (same page, Variables), optional: `CRAWLER_USER_AGENT`, how the crawler names itself, with a contact
   address. Without it, the crawler points to this repository.
 - **Readings copy**: every run adds the readings in `details.json`, attached to a release named `readings`, to its own.
   GitHub keeps its own copy between runs, but deletes it after 7 days without one; the release then fills the gap.
 
-To read many postings faster, use a computer with a graphics card: run `npm run survey`, then `npm run enrich`. Then open
+To read many postings without Google, use a computer with a graphics card: run `npm run survey`, then `npm run enrich`. Then open
 the `readings` release on GitHub, choose Edit, remove the old `details.json`, attach the new one from
 `apps/pipeline/out/`, and choose Update release. The next run uses it.
 

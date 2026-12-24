@@ -1,13 +1,16 @@
 // Has an AI model read every listed posting that it has not read yet, then updates the local site.
-// Uses a free model on this computer through Ollama, which it starts itself. Run the survey first.
+// Uses Google's free models when GEMINI_API_KEY is set, in .env or the environment. Otherwise it uses a free model on
+// this computer through Ollama, which it starts itself. Run the survey first.
 //   npm run enrich                   read every new or changed posting
 //   npm run enrich -- --limit 5      read five, to check the results first
 //   npm run enrich -- --dry-run      only count what would be read
 //   npm run enrich -- --minutes 240  start no new reading after 240 minutes; the rest wait for the next run
+//   npm run enrich -- --with local   use the model on this computer even when GEMINI_API_KEY is set
 //   npm run enrich -- --with claude  use Claude instead. Costs money and needs ANTHROPIC_API_KEY, in .env or the environment
 import { stat } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { CannotRead, detailsKey, readers, readPosting, savedReading } from './details.ts';
+import { Busy, CannotRead, UsedUp } from './cannot-read.ts';
+import { detailsKey, readers, readPosting, savedReading } from './details.ts';
 import { startOllama } from './ollama.ts';
 import {
   BOARDS,
@@ -27,7 +30,7 @@ const { values: options } = parseArgs({
     limit: { type: 'string' },
     minutes: { type: 'string' },
     'dry-run': { type: 'boolean' },
-    with: { type: 'string', default: 'local' },
+    with: { type: 'string', default: process.env.GEMINI_API_KEY ? 'google' : 'local' },
   },
 });
 const limit = options.limit === undefined ? Infinity : Number(options.limit);
@@ -43,7 +46,9 @@ const details = await readDetails();
 const failures = await readFailures();
 const waiting = pickListings(boards, checkedAt, details).filter(({ job }) => !savedReading(details, job, reader));
 const unread = waiting.filter(({ job }) => (failures[detailsKey(reader, job)] ?? 0) < GIVE_UP_AFTER);
-const queue = options['dry-run'] ? [] : unread.slice(0, limit);
+// Internships first, then roles with no reading at all, in case the time or the free limit runs out.
+const urgency = ({ listing }: (typeof unread)[number]) => (listing.type === 'internship' ? 0 : 2) + (listing.details ? 1 : 0);
+const queue = options['dry-run'] ? [] : unread.toSorted((a, b) => urgency(a) - urgency(b)).slice(0, limit);
 console.log(`${unread.length} postings not read yet. Reading ${queue.length} with ${reader.model}.`);
 if (waiting.length > unread.length)
   console.log(`Skipping ${waiting.length - unread.length} that failed on ${GIVE_UP_AFTER} runs, until their posting changes.`);
@@ -54,15 +59,24 @@ if (!options['dry-run']) {
   const used = { input: 0, output: 0 };
   let read = 0;
   let failed = 0;
+  let busy = 0;
   let stopped: Error | undefined;
   const outOfTime = () => Date.now() - started > timeLimit * 60_000;
 
-  // One write at a time, so two of them cannot mix. The site is updated too, so each reading shows as soon as it is done.
+  /** This many failures in a row means the model is down, not that the postings are at fault. */
+  const TOO_MANY_FAILURES = 40;
+  let failedInARow = 0;
+
+  // One write at a time, so two of them cannot mix. The site is updated too, so readings show as they are done,
+  // but not after each one: working out the whole site takes most of a second.
+  let siteSavedAt = 0;
   let saving = Promise.resolve();
   const save = () =>
     (saving = saving.then(async () => {
       await writeDetails(details);
       await writeFailures(failures);
+      if (Date.now() - siteSavedAt < 20_000) return;
+      siteSavedAt = Date.now();
       await writeSiteData(toSiteData(boards, checkedAt, details));
     }));
 
@@ -77,13 +91,18 @@ if (!options['dry-run']) {
         used.input += tokens.input;
         used.output += tokens.output;
         read++;
+        failedInARow = 0;
         await save();
         console.log(`${read} of ${total}: ${listing.company}, ${listing.title}`);
       } catch (error) {
-        if (error instanceof CannotRead) stopped = error;
-        else {
+        if (error instanceof CannotRead) stopped ??= error;
+        else if (error instanceof Busy) {
+          busy++;
+          if (++failedInARow >= TOO_MANY_FAILURES) stopped ??= new UsedUp(`The model is too busy. ${error.message}`);
+        } else {
           failed++;
           failures[key] = (failures[key] ?? 0) + 1;
+          if (++failedInARow >= TOO_MANY_FAILURES) stopped ??= new CannotRead(`${failedInARow} postings failed in a row.`);
           await save();
           // The Claude SDK reports a malformed answer twice, once in full. Its closing list is enough.
           const reason = (error as Error).message.split('Validation issues:').at(-1)!.trim();
@@ -107,7 +126,8 @@ if (!options['dry-run']) {
   const minutes = ((Date.now() - started) / 60_000).toFixed(1);
   const cost = reader.price && (used.input * reader.price.input + used.output * reader.price.output) / 1_000_000;
   console.log(`Read ${read}, failed ${failed}, in ${minutes} minutes. ${cost === null ? 'Free.' : `Cost: at most $${cost.toFixed(3)}.`}`);
-  if (queue.length) console.log(`Out of time. ${queue.length} postings wait for the next run.`);
+  if (queue.length) console.log(`${queue.length} postings wait for the next run.`);
+  if (busy) console.log(`The model was too busy for ${busy}. They wait for the next run too.`);
   if (stopped) console.error(`Stopped early: ${stopped.message}\nPostings already read are saved. Run this again to continue.`);
-  if (failed || stopped) process.exitCode = 1;
+  if (failed || (stopped && !(stopped instanceof UsedUp))) process.exitCode = 1;
 }

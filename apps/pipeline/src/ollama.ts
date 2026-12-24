@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { CannotRead } from './details.ts';
+import { CannotRead } from './cannot-read.ts';
 
 /** Not Ollama's usual port, so the Ollama app can stay open with its own settings. */
 const HOST = '127.0.0.1:11435';
