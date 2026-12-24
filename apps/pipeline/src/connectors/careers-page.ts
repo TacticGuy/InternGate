@@ -20,6 +20,11 @@ const MAX_PAGES = 400;
 /** Sitemaps read from one sitemap index. */
 const MAX_SITEMAPS = 40;
 const DAY = 24 * 60 * 60 * 1000;
+/**
+ * These sites answer 403 when a request says it accepts HTML, and answer normally when it accepts anything.
+ * The project owner approved reading them this way on 24 December 2026. The crawler's name stays the same.
+ */
+const ACCEPT_ANYTHING = new Set(['jobs.danfoss.com', 'jobs.standardchartered.com', 'jobs.volvogroup.com']);
 
 /** The job data on each page opened so far, by address. */
 export type SavedPages = Record<string, { openedAt: string; posting: unknown }>;
@@ -48,7 +53,10 @@ const jobPosting = z.object({
  */
 export const careersPage: Connector = async (token, isWanted) => {
   const sitemap = new URL(`https://${token}`);
-  return withSavedPages(sitemap.hostname, (saved) => readCareersSite(sitemap, isWanted, getText, saved));
+  const accept = ACCEPT_ANYTHING.has(sitemap.hostname) ? '*/*' : undefined;
+  return withSavedPages(sitemap.hostname, (saved) =>
+    readCareersSite(sitemap, isWanted, (url) => getText(url, accept), saved),
+  );
 };
 
 /** Whether a saved page is old enough to be opened again. */
@@ -188,11 +196,14 @@ function locations(document: ReturnType<typeof parseDocument>): string[] {
     .filter((link) => URL.canParse(link));
 }
 
-/** Links with a "job" or "jobs" folder that leads to something. Other links are category and company pages. */
+/**
+ * Links with a "job" or "jobs" folder that leads to something, or "/o/", which Recruitee sites use. Other links are
+ * category and company pages.
+ */
 function jobLinks(document: ReturnType<typeof parseDocument>, hostname: string): string[] {
   const links = locations(document)
     .map((link) => new URL(link))
-    .filter((link) => link.hostname === hostname && /\/jobs?\/[^/]/i.test(link.pathname));
+    .filter((link) => link.hostname === hostname && /\/(jobs?|o)\/[^/]/i.test(link.pathname));
   return [...new Set(links.map((link) => link.href))];
 }
 
@@ -272,7 +283,9 @@ function findPhenomJob(html: string): unknown {
 function findMarkedUpJob(document: ReturnType<typeof parseDocument>): unknown {
   const job = DomUtils.findOne((el) => /schema\.org\/JobPosting$/i.test(el.attribs.itemtype ?? ''), document.children);
   if (!job) return null;
-  const marked = (name: string) => DomUtils.findAll((el) => el.attribs.itemprop === name, job.children);
+  const marked = (name: string, within = job.children) => DomUtils.findAll((el) => el.attribs.itemprop === name, within);
+  // Some sites put the title above the block that holds the rest.
+  const title = marked('title')[0] ?? marked('title', document.children)[0];
   const value = (name: string) => marked(name)[0]?.attribs.content?.trim() || null;
   // Dates look like "Wed Dec 09 00:00:00 UTC 2026".
   const day = (name: string) => {
@@ -288,7 +301,7 @@ function findMarkedUpJob(document: ReturnType<typeof parseDocument>): unknown {
   };
   return {
     '@type': 'JobPosting',
-    title: marked('title').map((el) => DomUtils.textContent(el).trim())[0],
+    title: title && DomUtils.textContent(title).trim(),
     description: marked('description').map((el) => DomUtils.getInnerHTML(el)).join('<br>'),
     datePosted: day('datePosted'),
     validThrough: day('validThrough'),

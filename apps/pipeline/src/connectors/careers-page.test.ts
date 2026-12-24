@@ -85,6 +85,12 @@ test('opens only job pages whose link has a suitable title and place', async () 
   expect(requests).toEqual([`${SITE}/robots.txt`, SITEMAP, PUNE]);
 });
 
+test('reads the "/o/" links that Recruitee sites use', async () => {
+  const url = `${SITE}/o/firmware-engineer-intern`;
+  const { board } = read({ [SITEMAP]: sitemap(url), [url]: page(posting) }, {}, `${SITEMAP}#any-place`);
+  expect((await board).jobs).toHaveLength(1);
+});
+
 test('opens every suitable title when the links name no place', async () => {
   const url = `${SITE}/firmware-engineer/job/R1`;
   const { requests, board } = read({ [SITEMAP]: sitemap(url), [url]: page(posting) }, {}, `${SITEMAP}#any-place`);
@@ -120,6 +126,10 @@ test('reads a SuccessFactors page, whose job data is in attributes', async () =>
   expect((await read1(parts))?.locations).toEqual(['Pune, MH, India']);
   // No place on the page: the link names it.
   expect(await read1('')).toMatchObject({ locations: ['Pune'], countryCode: 'IN' });
+  // Some sites put the title above the job's own block.
+  const above = `<h1 itemprop="title">Firmware Engineer</h1>${marked('').replace(/<span itemprop="title">.*<\/span>/, '')}`;
+  const board = await read({ [SITEMAP]: sitemap(PUNE), [PUNE]: page1(above) }).board;
+  expect(board.jobs[0]?.title).toBe('Firmware Engineer');
 });
 
 test('reads a Phenom page without a JobPosting from its own data', async () => {
