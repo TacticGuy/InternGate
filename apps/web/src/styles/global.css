@@ -456,10 +456,14 @@ svg { flex: none; }
 
 /* About, Privacy and Terms: one readable column with a pill switch between the three pages. */
 .doc { max-width: 44rem; padding: 3rem 0 4.5rem; }
-.doc-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--fill); }
+.doc-tabs { display: inline-flex; }
 .doc-tabs a { padding: 6px 14px; border-radius: var(--r-pill); color: var(--ink-2); font-size: 0.8125rem; font-weight: 500; text-decoration: none; transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out); }
 .doc-tabs a:hover { color: var(--ink); }
-.doc-tabs a[aria-current='page'] { background: var(--pick); color: var(--pick-ink); }
+.doc-tabs:not(:has(.seg-lens)) a[aria-current='page'] { background: var(--pick); color: var(--pick-ink); }
+.doc-tabs:has(.seg-lens) a[aria-current='page'] { color: var(--ink); }
+.doc-tabs a span { display: block; transition: scale 0.6s var(--lg-press); }
+.doc-tabs a.is-held { color: var(--ink); }
+.doc-tabs a.is-held span { scale: 1.16; transition: scale 0.28s var(--ease-out); }
 .doc h1 { margin-top: 1.75rem; font-size: clamp(2.25rem, 5vw, 3.25rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.04em; }
 .doc-lede { margin-top: 1rem; color: var(--ink-15); font-size: 1.125rem; line-height: 1.55; }
 .doc-date { margin-top: 0.75rem; color: var(--ink-3); font-size: 0.8125rem; }
@@ -470,7 +474,6 @@ svg { flex: none; }
 .doc-body .dots { gap: 8px; }
 .doc-body a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; transition: text-decoration-color 0.15s var(--ease-out); }
 .doc-body a:hover { text-decoration-color: var(--ink); }
-.doc-body .soon { color: var(--ink-3); }
 .doc-warn { padding: 12px 16px; border-radius: 12px; background: color-mix(in oklab, var(--accent) 10%, var(--card)); color: var(--ink-15) !important; }
 .doc-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 0.5rem; }
 .doc-facts div { padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--card); }
