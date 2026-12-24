@@ -637,8 +637,12 @@ a.co-cell:focus-visible { outline-offset: -3px; border-radius: var(--r-card); }
 }
 .co-rail { position: sticky; top: calc(var(--bar-h) + 84px); display: grid; padding: 4px; border: 1px solid var(--rule); border-radius: var(--r-pill); background: var(--fill); }
 .co-rail a { display: grid; place-items: center; height: clamp(14px, calc((100vh - 190px) / 27), 22px); border-radius: var(--r-pill); color: var(--ink-2); font-size: 0.6875rem; font-weight: 600; text-decoration: none; transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out); }
-.co-rail a:hover { color: var(--ink); background: var(--hl); }
-.co-rail a[aria-current] { background: var(--pick); color: var(--pick-ink); }
+.co-rail a[aria-current], .co-rail a:hover { color: var(--ink); }
+.co-rail:not(:has(.co-lens)) a[aria-current] { background: var(--pick); color: var(--pick-ink); }
+.co-rail span { pointer-events: none; }
+.co-rail a span { transition: scale 0.22s var(--ease-out); }
+.co-rail.is-over .co-lens { scale: 1.55; --lg-light-o: 1; }
+.co-rail:active .co-lens { scale: 1.8; }
 .co-rail a.is-empty { opacity: 0.3; pointer-events: none; }
 
 /* ---- Smaller screens -------------------------------------------------- */

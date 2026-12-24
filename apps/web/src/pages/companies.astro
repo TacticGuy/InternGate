@@ -97,12 +97,13 @@ const split = ({ internships, fulltime }: (typeof companies)[number]) =>
       </div>
     </div>
     <nav class="co-rail" aria-label="Jump to a letter">
-      {letters.map((letter) => byLetter[letter] && <a href={`#${idOf(letter)}`} aria-label={letter === '#' ? 'Numbers' : letter}>{letter}</a>)}
+      {letters.map((letter) => byLetter[letter] && <a href={`#${idOf(letter)}`} aria-label={letter === '#' ? 'Numbers' : letter}><span>{letter}</span></a>)}
     </nav>
   </div>
 </Base>
 
 <script>
+  import { glider } from '../scripts/motion.ts';
   import { setUpSegs, syncSegs } from '../scripts/seg.ts';
 
   const form = document.querySelector<HTMLFormElement>('#co-tools')!;
@@ -141,6 +142,39 @@ const split = ({ internships, fulltime }: (typeof companies)[number]) =>
     follow();
   }
 
+  // A glass lens rests on the letter being read. Under the pointer it glides to the nearest letter, which swells
+  // with its neighbours, like a dock.
+  const rail = document.querySelector<HTMLElement>('.co-rail')!;
+  const lens = glider(rail, 'pg-pill co-lens');
+  let reading: HTMLElement | null = null;
+  let isOver = false;
+
+  function magnify(event: PointerEvent) {
+    if (event.pointerType === 'touch') return;
+    const y = event.clientY - rail.getBoundingClientRect().top - rail.clientTop;
+    let nearest: HTMLElement | null = null;
+    let least = Infinity;
+    for (const { link } of sections) {
+      const away = Math.abs(link.offsetTop + link.offsetHeight / 2 - y);
+      const strength = link.classList.contains('is-empty') ? 0 : Math.exp(-((away / link.offsetHeight / 1.25) ** 2));
+      (link.firstElementChild as HTMLElement).style.scale = String(1 + 0.8 * strength);
+      if (strength && away < least) [nearest, least] = [link, away];
+    }
+    isOver = true;
+    rail.classList.add('is-over');
+    lens.to(nearest ?? reading);
+  }
+  function settle() {
+    if (!isOver) return;
+    isOver = false;
+    rail.classList.remove('is-over');
+    for (const { link } of sections) (link.firstElementChild as HTMLElement).style.scale = '';
+    lens.to(reading);
+  }
+  rail.addEventListener('pointermove', magnify);
+  rail.addEventListener('pointerleave', settle);
+  new ResizeObserver(() => lens.to(reading, true)).observe(rail);
+
   /** Marks the letter being read: the last section whose top has passed under the search bar. */
   function follow() {
     const line = form.getBoundingClientRect().bottom + 48;
@@ -151,6 +185,8 @@ const split = ({ internships, fulltime }: (typeof companies)[number]) =>
       if (link === current?.link) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     }
+    reading = current?.link ?? null;
+    if (!isOver) lens.to(reading);
   }
 
   const params = new URLSearchParams(location.search);
