@@ -95,3 +95,28 @@ test('hides postings more than a year old, but not undated ones', () => {
   expect(judge(job({ postedAt: '2025-12-14T00:00:00Z' }), now).keep).toBe(true);
   expect(judge(job({ postedAt: null }), now).keep).toBe(true);
 });
+
+const forEngineers = 'Pursuing a B.Tech or a degree in Mechanical Engineering.';
+test.each([
+  ['Intern', forEngineers],
+  ['Apprentice', forEngineers],
+  ['Intern, India R&D', 'Open to students of computer science.'],
+  ['Interim Engineering Intern_2027_SW', ''],
+  ['Apprentice - Electrical Engineering', ''],
+])('lists "%s" as an internship', (title, description) => {
+  expect(judge(job({ title, description }))).toMatchObject({ keep: true, employmentType: 'internship' });
+});
+
+test.each([
+  ['Intern', 'You will plan events and write posts. Any degree.'],
+  ['HR Intern', forEngineers],
+  ['Graphic Design Intern', forEngineers],
+  ['Management Trainee', forEngineers],
+  ['Field Executive', forEngineers],
+])('leaves out "%s" when it is not engineering work', (title, description) => {
+  expect(judge(job({ title, description }))).toEqual({ keep: false, reason: 'not-engineering' });
+});
+
+test('counts a graduate trainee as full-time', () => {
+  expect(judge(job({ title: 'Graduate Engineer Trainee' }))).toMatchObject({ employmentType: 'fulltime' });
+});

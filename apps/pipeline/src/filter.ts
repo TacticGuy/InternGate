@@ -33,7 +33,15 @@ const SENIOR =
 /** Workable's label. Used only when the posting states no years, because employers often leave it wrong. */
 const SENIOR_LABEL = /^Experience level: (mid-senior|director|executive)/i;
 const NOT_FULLTIME = /contract|freelance|part[- ]?time|temporary/i;
-const INTERN = /\b(intern|interns|internship|co-?op)\b/i;
+/** Apprenticeships are fixed-term training, like internships. Graduate and diploma trainees are full-time staff. */
+const INTERN = /\b(interns?|internships?|co-?op|apprentices?|apprenticeships?)\b/i;
+
+/** Student titles often name no field: "Intern", "Apprentice", "Intern, India R&D". Their text then decides. */
+const STUDENT = /\b(interns?|internships?|co-?op|apprentices?|apprenticeships?|trainees?)\b/i;
+const OTHER_STUDENT_WORK =
+  /\b(graphics?|visual|video|photo(graphy)?|seo|search engine|social media|brand|events?|admin(istration)?|business|management|operations?|wellness|communications?|agronomy|medical|clinical|pharma(cy|cist)?|nurs(e|ing)|law|tax|audit|actuarial|economics|journalism|editor(ial)?|fashion|interior|teach(er|ing)|train(er|ing)|sourcing|purchasing|planning|calling|customer|community|csr|ui|ui\/ux)\b/i;
+const ENGINEERING_STUDENT =
+  /\b(b\.? ?tech|m\.? ?tech|b\.e\b|computer science|computer engineering|information technology|(bachelor|master|degree|diploma|pursuing|studying|student|enrolled|graduate|background)[^.\n]{0,90}\bengineering|engineering[^.\n]{0,40}\b(students?|degree|graduates?|discipline|background))/i;
 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const NUMBER = `(\\d{1,2}(?:\\.\\d)?|${WORDS.join('|')})`;
@@ -106,15 +114,19 @@ function isEngineering(title: string): boolean {
   return ENGINEERING.test(role) ? !OTHER_WORK.test(role) : ENGINEERING.test(title) && !OTHER_WORK.test(title);
 }
 
+/** An intern, apprentice or trainee title that says nothing about the kind of work. */
+const isOpenStudentTitle = (title: string) =>
+  STUDENT.test(title) && !isEngineering(title) && !OTHER_WORK.test(title) && !OTHER_STUDENT_WORK.test(title);
+
 // "Member of Technical Staff" is an ordinary engineer title, not a staff-level one.
 const cleanTitle = (title: string) =>
-  title.replace(/\s+/g, ' ').replace(/member,? (of )?(the )?technical staff/gi, 'MTS');
+  title.replace(/[\s_]+/g, ' ').replace(/member,? (of )?(the )?technical staff/gi, 'MTS');
 
 /** The checks that need only a title and a location. */
 export function rejectListing({ title, locations, countryCode }: Listing): Rejection | null {
   const inIndia = countryCode === 'IN' || locations.some((l) => INDIA.test(l) && !NOT_INDIA.test(l));
   if (!inIndia) return 'not-india';
-  if (!isEngineering(cleanTitle(title))) return 'not-engineering';
+  if (!isEngineering(cleanTitle(title)) && !isOpenStudentTitle(cleanTitle(title))) return 'not-engineering';
   if (SENIOR.test(cleanTitle(title))) return 'too-senior';
   return null;
 }
@@ -125,6 +137,7 @@ export function judge(job: RawJob, now = Date.now()): Verdict {
   if (job.postedAt && now - Date.parse(job.postedAt) > MAX_AGE_DAYS * DAY) return { keep: false, reason: 'too-old' };
 
   const title = cleanTitle(job.title);
+  if (isOpenStudentTitle(title) && !ENGINEERING_STUDENT.test(job.description)) return { keep: false, reason: 'not-engineering' };
 
   const minYears = requiredYears(`${title}\n${job.description}`);
   if (INTERN.test(title) || INTERN.test(job.commitment ?? '')) {
