@@ -8,12 +8,15 @@ import { htmlToText, readPostings, type Board, type Connector, type Listing } fr
 // For employers that run their own careers site. Nothing here is specific to one employer: the site's sitemap
 // lists its job pages, and each page carries the job as schema.org JobPosting data, put there for search engines.
 //
-// Before adding an employer, read its terms of use. PLAN.md lists those that forbid this.
+// robots.txt is read for the pause between requests it asks for. Since the sourcing policy of 24 December 2026
+// its Disallow lines no longer stop the reader.
 
 /** A job page is opened again after this long, in case the employer has edited it. */
 const REOPEN_AFTER_DAYS = 14;
 /** Pages opened per site in one run. The rest are opened by later runs. */
 const MAX_PAGES = 400;
+/** Sitemaps read from one sitemap index. */
+const MAX_SITEMAPS = 40;
 const DAY = 24 * 60 * 60 * 1000;
 
 /** The job data on each page opened so far, by address. */
@@ -64,17 +67,16 @@ export async function readCareersSite(
 ): Promise<Board> {
   const anyPlace = sitemap.hash === '#any-place';
   const sitemapUrl = sitemap.href.replace(sitemap.hash, '');
-  const isAllowed = await readRobots(sitemap.origin, getPage);
-  if (!isAllowed(sitemapUrl)) throw new Error(`robots.txt does not allow ${sitemapUrl}`);
+  await readCrawlDelay(sitemap.origin, getPage);
 
-  const links = jobLinks(await getPage(sitemapUrl), sitemap.hostname);
+  const links = await readSitemap(sitemapUrl, sitemap.hostname, getPage);
   // An empty list is far more likely to be a changed site than an employer with no jobs at all.
   if (!links.length) throw new Error(`No job links in ${sitemapUrl}`);
   for (const url of Object.keys(saved)) if (!links.includes(url)) delete saved[url];
 
   const wanted = links.filter((url) => {
     const words = linkWords(url);
-    return isAllowed(url) && isWanted({ title: words, locations: [words], countryCode: anyPlace ? 'IN' : null });
+    return isWanted({ title: words, locations: [words], countryCode: anyPlace ? 'IN' : null });
   });
 
   const found: { url: string; posting: unknown }[] = [];
@@ -111,7 +113,9 @@ export async function readCareersSite(
     const job = jobPosting.parse(posting);
     const places = (job.jobLocation ?? []).map(({ address }) => {
       const inIndia = /^(in|ind|india)$/i.test(address.addressCountry?.trim() ?? '');
-      const parts = [address.addressLocality, address.addressRegion, inIndia ? 'India' : address.addressCountry];
+      // Eightfold sites write the region as "KA,IN".
+      const region = inIndia ? address.addressRegion?.replace(/,\s*IN$/i, '') : address.addressRegion;
+      const parts = [address.addressLocality, region, inIndia ? 'India' : address.addressCountry];
       return { inIndia, name: parts.map((part) => part?.trim()).filter(Boolean).join(', ') };
     });
     return {
@@ -133,25 +137,38 @@ export async function readCareersSite(
   return board;
 }
 
-/** Returns a check for whether an address may be opened, and takes on the pause the site asks for. */
-async function readRobots(origin: string, getPage: (url: string) => Promise<string>): Promise<(url: string) => boolean> {
+/** Takes on the pause between requests that the site's robots.txt asks for, if it has one. */
+async function readCrawlDelay(origin: string, getPage: (url: string) => Promise<string>): Promise<void> {
   const url = `${origin}/robots.txt`;
-  const rules = await getPage(url).catch((error) => {
-    // A site without the file sets no rules. If it merely failed to load, the rules are unknown, so stop.
-    if (error instanceof HttpError && (error.status === 404 || error.status === 410)) return '';
-    throw error;
-  });
-  const robots = robotsParser(url, rules);
-  const delay = robots.getCrawlDelay(USER_AGENT);
+  const rules = await getPage(url).catch(() => '');
+  const delay = robotsParser(url, rules).getCrawlDelay(USER_AGENT);
   if (delay) slowDown(url, delay * 1000);
-  return (address) => robots.isAllowed(address, USER_AGENT) !== false;
+}
+
+/** The job links in a sitemap, or in every sitemap a sitemap index lists. */
+async function readSitemap(url: string, hostname: string, getPage: (url: string) => Promise<string>): Promise<string[]> {
+  const document = parseDocument(await getPage(url), { xmlMode: true });
+  if (!DomUtils.getElementsByTagName('sitemapindex', document).length) return jobLinks(document, hostname);
+
+  const children = locations(document).slice(0, MAX_SITEMAPS);
+  const links = new Set<string>();
+  for (const child of children) {
+    // One unreadable part should not hide the jobs in the others, but an index whose parts all fail is broken.
+    const part = await getPage(child).catch(() => null);
+    if (part !== null) for (const link of jobLinks(parseDocument(part, { xmlMode: true }), hostname)) links.add(link);
+  }
+  return [...links];
+}
+
+function locations(document: ReturnType<typeof parseDocument>): string[] {
+  return DomUtils.getElementsByTagName('loc', document)
+    .map((loc) => DomUtils.textContent(loc).trim())
+    .filter((link) => URL.canParse(link));
 }
 
 /** Links with a "job" or "jobs" folder that leads to something. Other links are category and company pages. */
-function jobLinks(sitemap: string, hostname: string): string[] {
-  const links = DomUtils.getElementsByTagName('loc', parseDocument(sitemap, { xmlMode: true }))
-    .map((loc) => DomUtils.textContent(loc).trim())
-    .filter((link) => URL.canParse(link))
+function jobLinks(document: ReturnType<typeof parseDocument>, hostname: string): string[] {
+  const links = locations(document)
     .map((link) => new URL(link))
     .filter((link) => link.hostname === hostname && /\/jobs?\/[^/]/i.test(link.pathname));
   return [...new Set(links.map((link) => link.href))];

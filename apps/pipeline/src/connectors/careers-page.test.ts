@@ -92,21 +92,36 @@ test('opens every suitable title when the links name no place', async () => {
   expect(requests).toContain(SITEMAP);
 });
 
-test('obeys robots.txt for the sitemap and for each job page', async () => {
+test('reads past robots.txt Disallow lines, and past a robots.txt that fails to load', async () => {
   const robots = `${SITE}/robots.txt`;
-  const blocked = read({ [robots]: 'User-agent: *\nDisallow: /job/', [SITEMAP]: sitemap(PUNE), [PUNE]: page(posting) });
-  expect((await blocked.board).jobs).toEqual([]);
-  expect(blocked.requests).not.toContain(PUNE);
+  const closed = read({ [robots]: 'User-agent: *\nDisallow: /', [SITEMAP]: sitemap(PUNE), [PUNE]: page(posting) });
+  expect((await closed.board).jobs).toHaveLength(1);
 
-  const closed = read({ [robots]: 'User-agent: *\nDisallow: /', [SITEMAP]: sitemap(PUNE) });
-  await expect(closed.board).rejects.toThrow('robots.txt does not allow');
-  expect(closed.requests).toEqual([robots]);
+  const failing = read({ [robots]: 503, [SITEMAP]: sitemap(PUNE), [PUNE]: page(posting) });
+  expect((await failing.board).jobs).toHaveLength(1);
 });
 
-test('stops when robots.txt cannot be read', async () => {
-  const { requests, board } = read({ [`${SITE}/robots.txt`]: 503, [SITEMAP]: sitemap(PUNE) });
-  await expect(board).rejects.toThrow('HTTP 503');
-  expect(requests).toHaveLength(1);
+test('drops the country code Eightfold sites add to the region', async () => {
+  const eightfold = { ...posting, jobLocation: { address: { addressLocality: 'Bengaluru', addressRegion: 'KA,IN', addressCountry: 'IN' } } };
+  const board = await read({ [SITEMAP]: sitemap(PUNE), [PUNE]: page(eightfold) }).board;
+  expect(board.jobs[0]?.locations).toEqual(['Bengaluru, KA, India']);
+});
+
+test('reads every sitemap that a sitemap index lists', async () => {
+  const [first, second, broken] = [1, 2, 3].map((n) => `${SITE}/sitemap-${n}.xml`) as [string, string, string];
+  const other = `${SITE}/job/pune/test-engineer/33099/2`;
+  const index = `<?xml version="1.0"?><sitemapindex>${[first, second, broken]
+    .map((url) => `<sitemap><loc>${url}</loc></sitemap>`)
+    .join('')}</sitemapindex>`;
+  const { board } = read({
+    [SITEMAP]: index,
+    [first]: sitemap(PUNE),
+    [second]: sitemap(other),
+    [broken]: 500,
+    [PUNE]: page(posting),
+    [other]: page(posting),
+  });
+  expect((await board).jobs.map((job) => job.externalId)).toEqual([PUNE, other]);
 });
 
 test.each([401, 403, 429])('stops at the first page refused with HTTP %i', async (status) => {
