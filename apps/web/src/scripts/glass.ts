@@ -4,7 +4,7 @@
 // the pointer. The sliding lenses also bend what is behind them, which only Chromium browsers can do.
 
 /** Everything with the glass surface. Keep in step with the Liquid Glass section of global.css. */
-const BUTTONS = '.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step';
+const BUTTONS = '.go, .alt, .icon-btn, .pane-tool, .pick-btn, .find, .pg-step';
 const LENSES = '.seg-lens, .pg-pill';
 
 const STEPS = 512;

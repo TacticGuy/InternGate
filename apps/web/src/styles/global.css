@@ -196,8 +196,7 @@ svg { flex: none; }
 .seg input:checked + span b { background: color-mix(in oklab, var(--pick-ink) 16%, transparent); color: var(--pick-ink); }
 .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.find { flex: 1 1 240px; display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 14px; border: 1px solid transparent; border-radius: var(--r-pill); background: var(--fill); color: var(--ink-3); transition: border-color 0.15s var(--ease-out), background 0.15s var(--ease-out); }
-.find:focus-within { border-color: var(--rule-2); background: var(--card); }
+.find { flex: 1 1 240px; display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 14px; border-radius: var(--r-pill); color: var(--ink-3); cursor: text; }
 .find:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .find svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .find input { flex: 1; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); font-size: 0.84375rem; }
@@ -537,8 +536,8 @@ svg { flex: none; }
   }
 }
 
-.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pager .pg-step, .seg-lens, .pg-pill { isolation: isolate; border: 0; box-shadow: var(--lg-shadow); }
-.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pager .pg-step {
+.go, .alt, .icon-btn, .pane-tool, .pick-btn, .find, .pager .pg-step, .seg-lens, .pg-pill { isolation: isolate; border: 0; box-shadow: var(--lg-shadow); }
+.go, .alt, .icon-btn, .pane-tool, .pick-btn, .find, .pager .pg-step {
   position: relative;
   background: var(--lg-fill);
   color: var(--ink);
@@ -546,10 +545,10 @@ svg { flex: none; }
   touch-action: manipulation;
   transition: background 0.2s var(--ease-out), --lg-glow 0.42s var(--ease-out), scale 0.6s var(--lg-press);
 }
-:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step, .seg-lens, .pg-pill)::before,
-:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step, .seg-lens, .pg-pill)::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
-:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step, .seg-lens, .pg-pill)::before { padding: 1px; background: var(--lg-edge); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step, .seg-lens, .pg-pill)::after {
+:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .find, .pg-step, .seg-lens, .pg-pill)::before,
+:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .find, .pg-step, .seg-lens, .pg-pill)::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .find, .pg-step, .seg-lens, .pg-pill)::before { padding: 1px; background: var(--lg-edge); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+:is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .find, .pg-step, .seg-lens, .pg-pill)::after {
   background:
     radial-gradient(circle at var(--lg-x, 50%) var(--lg-y, 50%), rgb(255 255 255 / calc(0.5 * var(--lg-glow))), rgb(255 255 255 / calc(0.13 * var(--lg-glow))) 38%, transparent 70%),
     var(--lg-light, none) 0 0 / 100% 100% no-repeat;
@@ -558,6 +557,9 @@ svg { flex: none; }
 :is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pager .pg-step):hover:not(:disabled) { background: var(--lg-fill-hover); --lg-glow: 0.35; }
 :is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pager .pg-step):active:not(:disabled) { scale: 1.1; --lg-glow: 1; transition-duration: 0.2s, 0.12s, 0.28s; transition-timing-function: var(--ease-out); }
 .pager .pg-step:disabled { box-shadow: none; }
+/* The search box is the same glass, but it holds still when pressed: it is typed in, not pushed. */
+.find { color: var(--ink-3); }
+.find:is(:hover, :focus-within) { background: var(--lg-fill-hover); --lg-glow: 0.35; }
 
 /* The main action is blue glass. */
 .go { --lg-fill-hover: var(--cta-hover); background: color-mix(in srgb, var(--cta) 94%, transparent); color: var(--cta-ink); --lg-edge: linear-gradient(140deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.12) 34%, rgb(255 255 255 / 0.12) 62%, rgb(255 255 255 / 0.4)); --lg-light-o: 0.85; }
@@ -587,11 +589,11 @@ svg { flex: none; }
 .glass-filter { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .alt, .icon-btn, .pane-tool, .pick-btn, .pager .pg-step { background: var(--fill); }
+  .alt, .icon-btn, .pane-tool, .pick-btn, .find, .pager .pg-step { background: var(--fill); }
   .go { background: var(--cta); }
   .seg-lens, .pg-pill { background: color-mix(in oklab, var(--ink) 22%, var(--bg)); z-index: -1; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  :is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step, .seg-lens, .pg-pill)::after { display: none; }
-  :is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .pg-step, .seg-lens, .pg-pill)::before { background: color-mix(in oklab, var(--ink) 60%, transparent); }
+  :is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .find, .pg-step, .seg-lens, .pg-pill)::after { display: none; }
+  :is(.go, .alt, .icon-btn, .pane-tool, .pick-btn, .find, .pg-step, .seg-lens, .pg-pill)::before { background: color-mix(in oklab, var(--ink) 60%, transparent); }
 }
 
 /* ---- Companies (pages/companies.astro) --------------------------------- */
