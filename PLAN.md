@@ -97,7 +97,7 @@ This is the biggest project risk, so settle it first.
 |---|---|---|
 | 1 | Greenhouse, Lever, Ashby | Documented public job endpoints. Built. |
 | 1 | Zoho Recruit | Career pages, job pages and RSS feed allowed by robots.txt. Built. The largest source so far. |
-| Open | SmartRecruiters | Its robots.txt disallows our crawler; no longer a restriction (see the sourcing policy). |
+| 1 | SmartRecruiters | Public posting API. Built 24 December 2026. |
 | Open | Workday | Largest direct source here. Its career-site JSON is undocumented and each employer differs. Its Cloudflare front end refuses our pipeline's requests. |
 | 1 | Workable | Documented feed of all its jobs, made for job boards. One download an hour. Built. |
 | 1 | Employers' own careers sites | One connector reads the job data each page carries for search engines. Built. |
@@ -134,6 +134,8 @@ Greenhouse and Lever alone will not reach 300. They are mostly used by product c
 
 To resume: add Workday employers to `employers.ts`. The pipeline's requests are still refused by Workday's Cloudflare front end.
 **SmartRecruiters is blocked, 13 December 2026.** The robots.txt on api.smartrecruiters.com allows only LinkedIn's crawler and disallows everyone else. Its [documentation](https://developers.smartrecruiters.com/docs/posting-api) describes the API as a way for customers to build their own career sites. No connector is written: one that follows our crawler rules could not run. It needs permission from SmartRecruiters first.
+
+**SmartRecruiters added, 24 December 2026.** Under the new sourcing policy a connector now reads the public posting API, asking only for Indian postings and opening the full posting only for suitable titles. Seven employers added: Bosch, Eurofins, Experian, Freshworks, NielsenIQ, Sutherland and Western Digital. A trial run kept about 64 roles, most from Bosch (32) and Eurofins (25). Freshworks' 26 Indian roles were all senior or sales that day. IDs that returned no postings at all: PublicisSapient, Cvent, Zinnia, Syngenta, Skechers, Mphasis, Visa, Square, BristolMyersSquibb, Hitachi, Sanofi, Nagarro, Sinch, Atlassian, Wolt.
 
 **Second measurement, 13 December 2026.** Ashby added, 102 employers on three hiring systems:
 
@@ -190,7 +192,7 @@ Of the 245, 29 were posted more than a year ago, the oldest in 2022. The employe
 
 The site shows 288 after merging repeated postings: Zoho 140, Workable 58, Greenhouse 51, Lever 24, Ashby 15.
 
-**Employers' own careers sites, 14 December 2026.** One connector reads any site whose sitemap lists its job pages and whose pages carry schema.org `JobPosting` data. It obeys robots.txt for every page, opens only links with a suitable title and place, opens each page once a fortnight at most, and stops at the first refusal.
+**Employers' own careers sites, 14 December 2026.** One connector reads any site whose sitemap lists its job pages and whose pages carry schema.org `JobPosting` data. It obeyed robots.txt for every page until 24 December 2026 (see below), opens only links with a suitable title and place, opens each page once a fortnight at most, and stops at the first refusal.
 
 | Employer | Verdict |
 |---|---|
@@ -200,6 +202,23 @@ The site shows 288 after merging repeated postings: Zoho 140, Workable 58, Green
 | Eaton, Ericsson, Lam Research, Qualcomm | Ask first. They use Eightfold, whose terms for its own job exchange bar robots. It is unclear whether those cover employers' sites. Qualcomm alone has about 80 links that look suitable. |
 | Cognizant, Danfoss, SAP, ServiceNow, Thales, Volvo, Wipro | Do not use. They refused our requests. |
 | Webkul | Not added. Its pages say every role closed on 30 November 2026. |
+
+**Careers sites reopened, 24 December 2026.** Under the new sourcing policy the earlier terms-based verdicts above no longer apply. The connector now reads robots.txt only for the pause it asks for, and follows sitemap indexes (a sitemap that lists other sitemaps). A trial with the pipeline's own filter:
+
+| Employer | Kept that day | System |
+|---|---|---|
+| Qualcomm | 42 | Eightfold |
+| Micron | 34 | Eightfold |
+| Barclays | 15 | TalentBrew |
+| Citi | 11 | TalentBrew |
+| Ericsson | 11 | Eightfold |
+| Lam Research | 5 | Eightfold |
+| NetApp, UnitedHealth Group | 3 each | TalentBrew |
+| BlackRock | 2 | TalentBrew |
+| Boeing, MSCI | 1 each | TalentBrew |
+| AstraZeneca, Moody's | 0, but Indian roles listed | TalentBrew |
+
+All 13 are added. Intuit and L3Harris showed no suitable Indian links, and Cisco, Eaton and Expedia have no job sitemap, so they are not added. ABB, Adobe, GE HealthCare, HPE, Mastercard, Thermo Fisher and RTX use sitemap indexes whose links do not name the place: they need `#any-place` and would open many pages for each Indian role, so they come next, one at a time.
 
 **Workday employers through their own careers sites, 23 December 2026.** Workday sites answered `curl` but refused our pipeline's requests (Node) with HTTP 429 at once, the same crawler name and pages seconds apart. Their Cloudflare front end turns away the program, not the rate, which probably explains December too. We do not get round that by imitating another program. Instead we checked large Workday employers' own careers sites from Node, like the pipeline, and read their terms.
 
