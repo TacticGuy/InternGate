@@ -65,3 +65,13 @@ test('drops a wrong amount, currency or scale, and keeps only the degrees that a
   expect(kept('minCgpa', 3.5, 'GPA of 3.5 out of 4')).toBeNull();
   expect(kept('degrees', ['MCA', 'M.Tech'], 'BCA or MCA')).toEqual(['MCA']);
 });
+
+test('turns a yearly amount the model worked out back into the monthly one stated', () => {
+  expect(kept('pay', inr(72000, null), '₹6,000 per month')).toEqual(inr(6000, null, 'month'));
+  expect(kept('pay', inr(180000, 240000), 'Stipend: 15k-20k per month')).toEqual(inr(15000, 20000, 'month'));
+  expect(kept('pay', inr(100000, null), '₹6,000 per month')).toBeNull();
+});
+
+test('reads "B. Tech" as "B.Tech"', () => {
+  expect(kept('degrees', ['B.E.', 'B.Tech', 'MCA'], "Bachelor's degree (B.E. or B. Tech.)")).toEqual(['B.E.', 'B.Tech']);
+});

@@ -10,8 +10,9 @@ const numbersIn = (quote: string): number[] => {
   return [...digits.map(Number), ...words.map((word) => WORDS.indexOf(word)).filter((n) => n >= 0)];
 };
 
-/** "B.Tech in C.S." becomes btech, in, cs. */
-const namesIn = (text: string): string[] => squash(text).replace(/[.'’]/g, '').match(/[\p{L}\p{N}+#]+/gu) ?? [];
+/** "B.Tech in C.S." becomes btech, in, cs. "B. Tech" is the same degree. */
+const namesIn = (text: string): string[] =>
+  squash(text).replace(/\b([bm])\. (?=(tech|e|sc|com)\b)/g, '$1').replace(/[.'’]/g, '').match(/[\p{L}\p{N}+#]+/gu) ?? [];
 
 type Value<K extends keyof JobDetails> = NonNullable<JobDetails[K]> extends { value: infer V } ? V : never;
 
@@ -79,6 +80,10 @@ export function keepProven(details: JobDetails, posting: string): JobDetails {
         ? 'month'
         : value.period;
     details = { ...details, pay: { quote, value: { ...value, min, period } } };
+    // A model may turn a monthly amount into a yearly one. The posting's own figure is the one to show.
+    const monthly = { ...value, min: min / 12, max: value.max && value.max / 12, period };
+    if (period === 'month' && value.period === 'year' && min > 0 && !provesPay(value, quote) && provesPay(monthly, quote))
+      details.pay = { quote, value: monthly };
   }
   const named = namesIn(degrees?.quote ?? '');
   const provenDegrees = degrees && {
