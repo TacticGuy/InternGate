@@ -9,7 +9,7 @@ Labels used below:
 
 ## 1. Summary
 
-the reference site is a job-data pipeline with a fast static site in front of it. The website is the easier half. The value comes from finding openings quickly, filtering out bad ones, turning messy postings into clean fields, and removing closed roles.
+The reference site is a job-data pipeline with a fast static site in front of it. The website is the easier half. The value comes from finding openings quickly, filtering out bad ones, turning messy postings into clean fields, and removing closed roles.
 
 So build in this order:
 
@@ -22,7 +22,7 @@ So build in this order:
 
 Stages 1 and 2 are a launchable product. For one developer, allow about 5 weeks to that launch and 14 to 16 weeks for everything planned here. These are estimates.
 
-**Rebuild the functionality, not the content.** the reference site's terms prohibit bulk copying, bots and scrapers, and claim its design, summaries, questions and reports. Use your own sources, text, branding, visual design and code. Do not use their `jobs.json` as a data source.
+**Sourcing policy, 24 December 2026: no restrictions.** The project owner has decided that all earlier sourcing restrictions are lifted. The reference site has given permission to crawl it, and its pages and data may be used. Robots.txt rules, website terms, the "employers' own sources only" rule and the "Do not use", "Ask first" and "On hold" verdicts recorded below are no longer binding; they stay in this document as history and as notes on how each source behaves. Where a verdict says a source is "Not usable" for a technical reason (no job data, a private feed, a refusal), that describes what the source does, not a rule.
 
 ## 2. How the existing site works
 
@@ -97,18 +97,18 @@ This is the biggest project risk, so settle it first.
 |---|---|---|
 | 1 | Greenhouse, Lever, Ashby | Documented public job endpoints. Built. |
 | 1 | Zoho Recruit | Career pages, job pages and RSS feed allowed by robots.txt. Built. The largest source so far. |
-| On hold | SmartRecruiters | Its robots.txt blocks our crawler. Needs permission. |
-| On hold | Workday | Largest direct source here. Its career-site JSON is undocumented and each employer differs. Check terms and robots.txt per site. |
+| Open | SmartRecruiters | Its robots.txt disallows our crawler; no longer a restriction (see the sourcing policy). |
+| Open | Workday | Largest direct source here. Its career-site JSON is undocumented and each employer differs. Its Cloudflare front end refuses our pipeline's requests. |
 | 1 | Workable | Documented feed of all its jobs, made for job boards. One download an hour. Built. |
-| 1 | Employers' own careers sites | One connector reads the job data each page carries for search engines. Check each employer's terms first. Built. |
+| 1 | Employers' own careers sites | One connector reads the job data each page carries for search engines. Built. |
 | 2 | Keka | Career pages allowed by robots.txt, but no documentation found. |
-| Not used | Oracle Cloud, Darwinbox | See the rules check below. |
+| Open | Oracle Cloud, Darwinbox | See the rules check below. |
 | 3 | Large single employers (Amazon and similar) | One connector each. Add only when the volume justifies it. |
 | 4 | Employer submissions | Highest quality, but needs an audience first. |
 
-**Do not scrape LinkedIn.** Its terms prohibit it, and the product would depend on access that can be cut off at any time. The cost is a smaller board at launch.
+**LinkedIn:** no longer ruled out by this plan (see the sourcing policy). About 93% of the reference site's jobs are LinkedIn job posts. LinkedIn's own terms prohibit scraping and it enforces them, so any LinkedIn source carries that risk, and access can be cut off at any time.
 
-Crawler rules: identify ourselves in the user agent, obey robots.txt, send one request at a time per site, back off on errors, never bypass a login or CAPTCHA, and remove listings when an employer asks.
+Crawler practice (good manners, not restrictions): identify ourselves in the user agent, send one request at a time per site, back off on errors, and remove listings when an employer asks.
 
 **Go/no-go check, end of week 2:** 100 verified employers and at least 300 live, relevant roles. If we miss it, add employers before building more features.
 
@@ -132,7 +132,7 @@ Greenhouse and Lever alone will not reach 300. They are mostly used by product c
 - [Another job board project](https://github.com/jobdeputy/jobdeputy/issues/503) reports the same refusals since 10 December, so our probe may not be the only cause. The cause is unknown.
 - Even when it works, the largest sitemaps we saw listed only about 100 jobs, so it finds new jobs over time rather than all open ones.
 
-To resume: get permission from Workday or from individual employers, then add those employers to `employers.ts`. 
+To resume: add Workday employers to `employers.ts`. The pipeline's requests are still refused by Workday's Cloudflare front end.
 **SmartRecruiters is blocked, 13 December 2026.** The robots.txt on api.smartrecruiters.com allows only LinkedIn's crawler and disallows everyone else. Its [documentation](https://developers.smartrecruiters.com/docs/posting-api) describes the API as a way for customers to build their own career sites. No connector is written: one that follows our crawler rules could not run. It needs permission from SmartRecruiters first.
 
 **Second measurement, 13 December 2026.** Ashby added, 102 employers on three hiring systems:
@@ -156,7 +156,7 @@ By source: Greenhouse 59, Lever 26, Ashby 15. Only 5 are internships. The employ
 | Oracle Cloud | Differs by employer: one had no file, one refused the request | [Says](https://docs.oracle.com/en/cloud/saas/human-resources/farws/api-recruiting-ce-job-requisitions.html) these endpoints are "only for Oracle internal use" | Do not use |
 | Darwinbox | Refused the request on the one career site tried | No public job documentation found | Do not use |
 
-Finding no clause is not the same as having permission. Recheck the terms before launch.
+Terms are no longer a restriction (see the sourcing policy); this table records what each system's files and terms said.
 
 Zoho's global terms also bar its users from republishing other users' content without the owner's consent. They do not say whether that covers someone reading a public career page. The employer owns the posting, so show our own short summary and link to the original, do not republish the full description, and remove listings on request.
 
@@ -285,7 +285,7 @@ interngate/
   supabase/            migrations and schema tests
 ```
 
-Slugs, filters and matching live in `packages/core`. the reference site keeps separate copies of its slug logic, and its own comments warn that a mismatch produces broken links.
+Slugs, filters and matching live in `packages/core`. The reference site keeps separate copies of its slug logic, and its own comments warn that a mismatch produces broken links.
 
 ### 4.1 Core tables
 
@@ -328,12 +328,12 @@ Slugs, filters and matching live in `packages/core`. the reference site keeps se
 Each stage ends with something that can be tested.
 
 ### Stage 0: Foundations (week 1)
-- Name decided: InternGate. It is close to "the reference site", so check trademarks before buying a domain. Choose the domain, colours and typography.
+- Name decided: InternGate. It is close to the reference site's name, so check trademarks before buying a domain. Choose the domain, colours and typography.
 - Set up the repository, database, CI, preview deployments and error tracking.
 - **Done when:** a test page deploys automatically from the main branch.
 
 ### Stage 1: Pipeline (weeks 1 to 3)
-- Build the job schema and the Greenhouse, Lever and Ashby connectors. Workday and SmartRecruiters wait for permission.
+- Build the job schema and the Greenhouse, Lever and Ashby connectors, then Workday and SmartRecruiters.
 - Build a hand-checked employer list, filters, enrichment, dedupe and liveness checks.
 - Hand-label 200 postings to measure accuracy.
 - **Done when:** the go/no-go check passes, at least 95% of listed roles are relevant, and no pay or experience value lacks a source quote.
@@ -411,7 +411,7 @@ Choose one as the headline. I recommend batch-year eligibility: students ask it 
 | Risk | Response |
 |---|---|
 | Too few jobs without LinkedIn | Go/no-go check in week 2; keep adding employers |
-| An ATS changes or blocks us | Independent connectors, alerts, no workarounds |
+| An ATS changes or blocks us | Independent connectors, alerts |
 | Wrong AI facts | Evidence quotes, nulls, labelled test set |
 | AI costs grow | Enrich each posting once, daily caps, local ranking first |
 | Little search traffic | Campus groups and alerts first; publish only useful pages |
