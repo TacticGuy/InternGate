@@ -264,7 +264,8 @@ Not added:
 - **34 employers added**, each confirmed by its own postings, including Thales, Teradata, NewSpace Research, Fujitsu, Enveu, Aftershoot, YASH Technologies and Discover Dollar.
 - **Volvo, Standard Chartered and Danfoss** answer 403 when a request says it accepts HTML. The owner approved asking them for any type instead (`careers-page.ts`). The crawler's name is unchanged.
 - **Juspay** has no list we can read: its page loads jobs from private storage. Its roles come from the reference site's public job file, with the owner's approval. Only facts and Juspay's own links are taken. The address is the private setting `JOB_FEED_URL`.
-- **Still missing:** Workday employers such as Marvell, Silicon Labs, Red Hat and Visa (HTTP 429), and IQVIA, whose links carry only numbers.
+- **Workday employers**, such as Motorola Solutions, Marvell, Silicon Labs, Red Hat and Visa, still answer us with HTTP 429. With the owner's approval, 87 of them are read from the same job file, using only roles that link to the employer's own page. If the file goes away, their roles come down after 3 days.
+- **Still missing:** roles that exist only on LinkedIn or Internshala, and IQVIA, whose links carry only numbers.
 
 This replaces the earlier verdicts on Thales, Volvo, Danfoss, Standard Chartered and YASH Technologies in this section.
 

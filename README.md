@@ -54,7 +54,8 @@ Setup, once:
 
 - **Secrets** (Settings > Secrets and variables > Actions > Secrets): `CLOUDFLARE_API_TOKEN`, a token made from
   Cloudflare's "Edit Cloudflare Workers" template, and `CLOUDFLARE_ACCOUNT_ID`. Also
-  `JOB_FEED_URL`, the address of the job file that lists Juspay; without it, Juspay's roles are taken down after 3 days.
+  `JOB_FEED_URL`, the address of the job file that lists Juspay and the Workday employers; without it, their roles are taken
+  down after 3 days.
 - **Variable** (same page, Variables), optional: `CRAWLER_USER_AGENT`, how the crawler names itself, with a contact
   address. Without it, the crawler points to this repository.
 - **Readings copy**: every run adds the readings in `details.json`, attached to a release named `readings`, to its own.
