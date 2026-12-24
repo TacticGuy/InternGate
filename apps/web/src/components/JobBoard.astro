@@ -156,6 +156,7 @@ const experienceLabel = (job: SiteListing) =>
   const pagerRow = pager.querySelector<HTMLElement>('.pg-row')!;
   // beUI's pagination: a solid pill glides to the page being read.
   const pill = glider(pager, 'pg-pill');
+  const logos = document.querySelector<HTMLElement>('.lc');
   const pane = document.querySelector<HTMLElement>('#pane')!;
   const idle = document.querySelector<HTMLElement>('#pane-idle')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -249,6 +250,8 @@ const experienceLabel = (job: SiteListing) =>
     none.hidden = found.length > 0;
     clear.hidden = [...params.keys()].every((key) => key === 'sort');
     drawPager(pages);
+    for (const logo of logos?.querySelectorAll<HTMLElement>('[data-company]') ?? [])
+      logo.classList.toggle('is-chosen', logo.dataset.company === params.get('company'));
 
     if (page > 1) params.set('page', String(page));
     history.replaceState(null, '', params.size ? `?${params}` : location.pathname);
@@ -401,6 +404,27 @@ const experienceLabel = (job: SiteListing) =>
     render();
   });
   form.addEventListener('submit', (event) => event.preventDefault());
+
+  // A logo beside the headline shows that employer's roles, and clicking it again shows everyone's.
+  logos?.addEventListener('mousedown', (event) => event.preventDefault()); // Keeps focus where it was.
+  logos?.addEventListener('click', (event) => {
+    const name = event.target instanceof Element && event.target.closest<HTMLElement>('[data-company]')?.dataset.company;
+    if (!name) return;
+    const company = form.elements.namedItem('company') as HTMLSelectElement;
+    const wanted = company.value === name ? '' : name;
+    company.value = wanted;
+    // Other filters stay, unless together they would leave nothing of this employer to show.
+    if (wanted && matching(chosen()).length === 0) {
+      const { value: sort } = form.elements.namedItem('sort') as HTMLSelectElement;
+      form.reset();
+      company.value = wanted;
+      (form.elements.namedItem('sort') as HTMLSelectElement).value = sort;
+    }
+    syncPicks();
+    syncSegs();
+    page = 1;
+    render();
+  });
   clear.addEventListener('click', () => {
     form.reset();
     syncPicks();

@@ -9,6 +9,8 @@ interface Props {
 // A row of employer logos beside the headline that drifts slowly from right to left without end,
 // fading out at both ends. The logos are listed twice, and the track moves by exactly one list's
 // width before it starts again, so the loop has no visible seam. It is plain CSS (styles/global.css).
+// Clicking a logo shows that employer's roles (JobBoard.astro). It is a shortcut for the mouse and touch: the
+// Company menu does the same for keyboards and screen readers, without 72 more stops on the way to the filters.
 const POOL = 36;
 const MIN = 10;
 
@@ -24,7 +26,9 @@ const pool = companies
     <div class="lc" aria-hidden="true">
       <div class="lc-track">
         {[...pool, ...pool].map((logo) => (
-          <img src={logo.src} alt="" title={logo.name} width="56" height="56" decoding="async" />
+          <button type="button" tabindex="-1" data-company={logo.name} title={`Show roles at ${logo.name}`}>
+            <img src={logo.src} alt="" width="56" height="56" decoding="async" draggable="false" />
+          </button>
         ))}
       </div>
     </div>

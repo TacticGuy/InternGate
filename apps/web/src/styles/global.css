@@ -160,11 +160,22 @@ svg { flex: none; }
 /* A row of employer logos beside the headline that drifts slowly from right to left, faded at both ends
    (components/LogoCloud.astro). The track holds the logos twice and moves by half its width, so the loop
    is seamless. Each logo carries its own right margin rather than a gap, which keeps the halves equal. */
-.lc { display: none; flex: 0 1 616px; min-width: 0; padding: 4px 0; overflow: hidden; mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent); }
+.lc { display: none; flex: 0 1 616px; min-width: 0; margin-block: -14px; padding: 18px 0; overflow: hidden; mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent); }
 @media (min-width: 64rem) { .lc { display: block; } }
 .lc-track { display: flex; width: max-content; animation: lc-drift 90s linear infinite; }
 .lc:hover .lc-track { animation-play-state: paused; }
-.lc-track img { flex-shrink: 0; width: 56px; height: 56px; margin-right: 14px; border-radius: 14px; box-shadow: 0 0 0 1px var(--rule); }
+/* The logo under the pointer magnifies and its neighbours swell a little, like a dock. The row's padding leaves
+   room for it, since the row cuts off what goes past its edge. */
+.lc-track button { position: relative; flex-shrink: 0; width: 56px; height: 56px; margin: 0 14px 0 0; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; transition: scale 0.34s var(--spring-layout); }
+.lc-track img { display: block; width: 100%; height: 100%; border-radius: inherit; box-shadow: 0 0 0 1px var(--rule); transition: box-shadow 0.2s var(--ease-out); }
+.lc-track button.is-chosen img { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+@media (hover: hover) {
+  .lc-track button:hover { z-index: 1; scale: 1.42; }
+  .lc-track button:hover img { box-shadow: 0 0 0 1px var(--rule-2), var(--float); }
+  .lc-track button.is-chosen:hover img { box-shadow: 0 0 0 2px var(--accent), var(--float); }
+  .lc-track button:hover + button, .lc-track button:has(+ button:hover) { scale: 1.14; }
+}
+.lc-track button:active { scale: 1.3; }
 @keyframes lc-drift { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .lc-track { animation: none; } }
 
