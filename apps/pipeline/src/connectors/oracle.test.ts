@@ -40,6 +40,13 @@ test('reads a posting into a raw job', () => {
   expect(board.jobs[0]!.description).toMatch(/^Build services & tests\.\n\n[\s*]*Python$/);
 });
 
+test('uses the short text only when an employer gives nothing else', () => {
+  const ShortDescriptionStr = 'As a Software Engr I, you will maintain software.';
+  const read = (over: object) => parseOracle(TOKEN, [job({ ShortDescriptionStr, ...over })]).jobs[0]!.description;
+  expect(read({ ExternalDescriptionStr: '', ExternalQualificationsStr: null })).toBe(ShortDescriptionStr);
+  expect(read({})).not.toContain('Software Engr I');
+});
+
 test('is Indian when a secondary place is', () => {
   const places = { PrimaryLocation: 'Austin, TX', PrimaryLocationCountry: 'US', secondaryLocations: [{ Name: 'Pune, India', CountryCode: 'IN' }] };
   expect(toListing(job(places) as never)).toEqual({ title: 'Software Engineer', locations: ['Austin, TX', 'Pune, India'], countryCode: 'IN' });

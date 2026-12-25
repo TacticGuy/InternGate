@@ -39,7 +39,14 @@ const posting = summary.extend({
   ExternalDescriptionStr: html,
   ExternalResponsibilitiesStr: html,
   ExternalQualificationsStr: html,
+  ShortDescriptionStr: html,
 });
+
+const textOf = (...parts: (string | null | undefined)[]) =>
+  parts
+    .map((part) => (part ? htmlToText(part) : ''))
+    .filter(Boolean)
+    .join('\n\n');
 
 export const toListing = (job: Summary): Listing => {
   const others = job.secondaryLocations ?? [];
@@ -118,10 +125,10 @@ export function parseOracle(token: string, postings: unknown[]): Board {
       commitment: job.JobSchedule || null,
       workMode: mode.includes('hybrid') ? 'hybrid' : mode.includes('remote') ? 'remote' : mode.includes('on-site') ? 'onsite' : null,
       applyUrl: `https://${host}/hcmUI/CandidateExperience/en/sites/${site}/job/${encodeURIComponent(job.Id)}`,
-      description: [job.ExternalDescriptionStr, job.ExternalResponsibilitiesStr, job.ExternalQualificationsStr]
-        .map((part) => (part ? htmlToText(part) : ''))
-        .filter(Boolean)
-        .join('\n\n'),
+      // Some employers, such as Honeywell, fill in only the short text that introduces the job in lists.
+      description:
+        textOf(job.ExternalDescriptionStr, job.ExternalResponsibilitiesStr, job.ExternalQualificationsStr) ||
+        textOf(job.ShortDescriptionStr),
       postedAt: job.ExternalPostedStartDate ? new Date(job.ExternalPostedStartDate).toISOString() : null,
     };
   });
