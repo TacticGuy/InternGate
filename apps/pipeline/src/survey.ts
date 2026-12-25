@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util';
 import { connectors } from './connectors/index.ts';
 import { employers } from './employers.ts';
 import { judge, rejectListing } from './filter.ts';
+import { tooManyFailed, warn } from './alarm.ts';
 import { BOARDS, keepLastGood, KEEP_FAILED_DAYS, OUT, readBoards, readDetails, toSiteData, writeSiteData, type BoardResult } from './site.ts';
 
 
@@ -85,10 +86,14 @@ console.log(`  Internships: ${internships}`);
 console.log(`  Full-time, under 3 years stated: ${kept.length - internships - unstated}`);
 console.log(`  Full-time, experience not stated: ${unstated}`);
 console.log(`Given to the site: ${site.listings.length}, after merging repeated postings`);
-// A board showing its last good copy is a warning. One whose roles were taken down fails the run.
+// The run fails only when many boards do. Each failure is listed either way.
 for (const board of failed) {
   const shown = board.jobs.length ? `showing its copy from ${board.fetchedAt}` : 'its roles are not shown';
   console.error(`FAILED ${board.name} (${board.ats}/${board.token}), ${shown}: ${board.error}`);
 }
-if (failed.some((b) => !b.jobs.length)) process.exitCode = 1;
-else if (failed.length) console.error(`Boards that keep failing are taken down after ${KEEP_FAILED_DAYS} days.`);
+if (failed.length) {
+  console.error(`Boards that keep failing are taken down after ${KEEP_FAILED_DAYS} days.`);
+  const gone = failed.filter((b) => !b.jobs.length).map((b) => `${b.name} (${b.error!.split('\n')[0]!.slice(0, 80)})`);
+  warn(`${failed.length} of ${boards.length} boards could not be read. Not shown on the site: ${gone.join('; ') || 'none'}`);
+}
+if (tooManyFailed(failed.length, boards.length)) process.exitCode = 1;

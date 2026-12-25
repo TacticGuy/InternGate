@@ -52,7 +52,9 @@ Until launch it is closed to search engines: `robots.txt` blocks them and every 
    about 20 postings a night. Any left over wait for the next night.
 3. Checks the result (`npm run check-site`), saves the data for the next run, and publishes to Cloudflare.
 
-If anything goes wrong the run fails and GitHub emails the repository owner. A failed check publishes nothing.
+A few employers or postings fail on most nights; the run's page lists them as warnings and the next run tries again.
+When more than a tenth fail, or a step breaks, the run fails and GitHub emails the repository owner. A failed check
+publishes nothing.
 
 Setup, once:
 

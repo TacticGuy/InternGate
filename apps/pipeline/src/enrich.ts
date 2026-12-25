@@ -9,6 +9,7 @@
 //   npm run enrich -- --with claude  use Claude instead. Costs money and needs ANTHROPIC_API_KEY, in .env or the environment
 import { stat } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { tooManyFailed, warn } from './alarm.ts';
 import { Busy, CannotRead, UsedUp } from './cannot-read.ts';
 import { detailsKey, readers, readPosting, savedReading } from './details.ts';
 import { startOllama } from './ollama.ts';
@@ -129,5 +130,6 @@ if (!options['dry-run']) {
   if (queue.length) console.log(`${queue.length} postings wait for the next run.`);
   if (busy) console.log(`The model was too busy for ${busy}. They wait for the next run too.`);
   if (stopped) console.error(`Stopped early: ${stopped.message}\nPostings already read are saved. Run this again to continue.`);
-  if (failed || (stopped && !(stopped instanceof UsedUp))) process.exitCode = 1;
+  if (failed) warn(`${failed} of ${read + failed} postings could not be read. They are tried once more on the next run.`);
+  if (tooManyFailed(failed, read + failed) || (stopped && !(stopped instanceof UsedUp))) process.exitCode = 1;
 }
