@@ -481,6 +481,16 @@ svg { flex: none; }
 .doc-body a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; transition: text-decoration-color 0.15s var(--ease-out); }
 .doc-body a:hover { text-decoration-color: var(--ink); }
 .doc-warn { padding: 12px 16px; border-radius: 12px; background: color-mix(in oklab, var(--accent) 10%, var(--card)); color: var(--ink-15) !important; }
+.mail { margin-bottom: 0.5rem; padding: 20px 22px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--card); }
+.doc-body .mail + section { border-top: 0; }
+.doc-body .mail p { margin-top: 0; }
+.doc-body .mail-label { color: var(--ink-3); font-size: 0.75rem; }
+.doc-body .mail .mail-address { margin-top: 4px; color: var(--ink); font-size: clamp(1.0625rem, 4.6vw, 1.5rem); font-weight: 600; line-height: 1.3; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.mail-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.doc-body .mail-acts a { text-decoration: none; }
+.topics { display: grid; gap: 1.25rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.topics h3 { font-size: 0.96875rem; font-weight: 600; letter-spacing: -0.01em; }
+.doc-body .topics p { margin-top: 0.25rem; }
 .doc-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 0.5rem; }
 .doc-facts div { padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--card); }
 .doc-facts dt { color: var(--ink-3); font-size: 0.75rem; }

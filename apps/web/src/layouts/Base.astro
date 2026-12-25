@@ -3,7 +3,7 @@ import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import '../styles/global.css';
 import { day } from '../lib/format.ts';
-import { ABOUT_SITE, ANALYTICS_TOKEN, CONTACT_EMAIL } from '../lib/site.ts';
+import { ABOUT_SITE, ANALYTICS_TOKEN } from '../lib/site.ts';
 import { siteData } from '../lib/site-data.ts';
 
 interface Props {
@@ -106,7 +106,7 @@ const nav = [
           <a href="/about/">About</a>
           <a href="/privacy/">Privacy</a>
           <a href="/terms/">Terms</a>
-          <a href={`mailto:${CONTACT_EMAIL}`}>Contact</a>
+          <a href="/contact/">Contact</a>
         </nav>
       </div>
     </footer>

@@ -1,12 +1,6 @@
 ---
 import { CONTACT_EMAIL } from '../lib/site.ts';
 
-interface Props {
-  /** Fills the email's subject line, so requests arrive sorted. */
-  subject?: string;
-}
-
-const { subject } = Astro.props;
-const href = `mailto:${CONTACT_EMAIL}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
+// Leads to the contact page rather than straight into the reader's mail app.
 ---
-<a href={href}>{CONTACT_EMAIL}</a>
+<a href="/contact/">{CONTACT_EMAIL}</a>

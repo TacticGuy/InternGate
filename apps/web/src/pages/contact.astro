@@ -1,0 +1,101 @@
+---
+import Doc from '../layouts/Doc.astro';
+import { CONTACT_EMAIL } from '../lib/site.ts';
+
+/** Opens a new message in Gmail in the browser, so no mail app starts by surprise. */
+const gmail = (subject: string) => `https://mail.google.com/mail/?${new URLSearchParams({ view: 'cm', fs: '1', to: CONTACT_EMAIL, su: subject })}`;
+const topics = [
+  {
+    title: 'A listing that is wrong, closed or repeated',
+    text: "Send the address of the role's page and what is wrong with it.",
+    subject: 'Wrong listing',
+  },
+  {
+    title: 'Employers: remove or correct a role or logo',
+    text: "Write from your company's email address and say which role or logo you mean. We act on genuine requests within 7 days.",
+    subject: 'Listing request',
+  },
+  {
+    title: 'Employers: get your roles listed',
+    text: 'Send the address of your careers page. We list engineering internships and entry-level jobs in India, free of charge.',
+    subject: 'List our roles',
+  },
+  {
+    title: 'Colleges and placement cells',
+    text: 'InternGate is free for your students and needs no sign-up. Write if you have a question or an idea.',
+    subject: 'Placement cell',
+  },
+  {
+    title: 'Anything else',
+    text: 'A bug, a mistake in a summary, a privacy question or a suggestion.',
+    subject: 'InternGate',
+  },
+];
+---
+<Doc
+  title="Contact"
+  description="How to reach InternGate: report a listing, ask for a role to be removed, or get your company's roles listed."
+  lede="Everything reaches us at one address. Tell us what you need in a line or two."
+>
+  <div class="mail">
+    <p class="mail-label">Email</p>
+    <p class="mail-address" data-address>{CONTACT_EMAIL}</p>
+    <div class="mail-acts">
+      <button class="go" type="button" data-copy>Copy address</button>
+      <a class="alt" href={gmail('InternGate')} target="_blank" rel="noopener noreferrer">Open Gmail<span class="sr-only"> (opens in a new tab)</span></a>
+      <a class="alt" href={`mailto:${CONTACT_EMAIL}`}>Use mail app</a>
+    </div>
+    <p class="sr-only" role="status" data-copied></p>
+  </div>
+
+  <section>
+    <h2>What people write about</h2>
+    <ul class="topics">
+      {topics.map(({ title, text, subject }) => (
+        <li>
+          <h3>{title}</h3>
+          <p>
+            {text}{' '}
+            <a href={gmail(subject)} target="_blank" rel="noopener noreferrer">Write in Gmail<span class="sr-only"> about: {title} (opens in a new tab)</span></a>
+          </p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section>
+    <h2>What we cannot help with</h2>
+    <p>
+      We are not the employer or a recruiter, and writing to us does not reach the companies listed here. We cannot tell
+      you where your application stands: only the employer can. Please do not send us your CV or identity documents.
+    </p>
+    <p class="doc-warn">
+      InternGate never asks for money. If someone asks you to pay for a job or an interview in our name, do not pay, and
+      tell us.
+    </p>
+  </section>
+</Doc>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('[data-copy]')!;
+  const address = document.querySelector<HTMLElement>('[data-address]')!;
+  const status = document.querySelector<HTMLElement>('[data-copied]')!;
+  const label = button.textContent;
+  let reset: ReturnType<typeof setTimeout>;
+  button.addEventListener('click', async () => {
+    let said = 'Copied';
+    try {
+      await navigator.clipboard.writeText(address.textContent);
+    } catch {
+      // The browser refused. Select the address, so it can be copied by hand.
+      getSelection()?.selectAllChildren(address);
+      said = 'Selected, now copy it';
+    }
+    button.textContent = status.textContent = said;
+    clearTimeout(reset);
+    reset = setTimeout(() => {
+      button.textContent = label;
+      status.textContent = '';
+    }, 2500);
+  });
+</script>
