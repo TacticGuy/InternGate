@@ -64,10 +64,6 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
 <div class="board">
   <div class="feed-col">
     <div class="feed-bar">
-      <p class="feed-head" role="status">
-        <span id="count">{listings.length > PAGE ? `1 to ${PAGE} of ` : ''}{listings.length} {listings.length === 1 ? 'role' : 'roles'}</span>
-        <button id="clear" class="link" type="button" hidden>Clear filters</button>
-      </p>
       {/* Beside the list it sorts, but part of the filter form above. */}
       <fieldset class="seg" id="field" data-seg>
         <legend class="sr-only">Field</legend>
@@ -83,6 +79,10 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
           ))
         }
       </fieldset>
+      <p class="feed-head" role="status">
+        <span id="count">{listings.length > PAGE ? `1 to ${PAGE} of ` : ''}{listings.length} {listings.length === 1 ? 'role' : 'roles'}</span>
+        <button id="clear" class="link" type="button" hidden>Clear filters</button>
+      </p>
     </div>
     <ul id="jobs" class="feed" data-total={listings.length}>
       {newestFirst(listings).slice(0, PAGE).map((job) => <JobCard job={job} now={now} />)}
@@ -139,7 +139,11 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
       const response = await fetch(CARDS);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const holder = document.createElement('template');
-      holder.innerHTML = await response.text();
+      const cards = await response.text();
+      // Reading thousands of cards in would make the opening animation stutter (public/theme.js).
+      if ('intro' in document.documentElement.dataset)
+        await new Promise((done) => document.addEventListener('intro:done', done, { once: true }));
+      holder.innerHTML = cards;
       // Cards already on the page stay, so nothing on screen is redrawn.
       const shown = new Map(rows.map((row) => [row.dataset.slug, row]));
       const now = Date.now();
