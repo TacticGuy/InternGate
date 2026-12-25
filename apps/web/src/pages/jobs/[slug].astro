@@ -3,7 +3,6 @@ import type { SiteListing } from '@interngate/core';
 import Crest from '../../components/Crest.astro';
 import Base from '../../layouts/Base.astro';
 import { day, experience, pay, place, typeName } from '../../lib/format.ts';
-import { jobPosting } from '../../lib/job-posting.ts';
 import { siteData } from '../../lib/site-data.ts';
 
 interface Props {
@@ -23,7 +22,6 @@ export function getStaticPaths() {
 
 const { job, atCompany } = Astro.props;
 const { details } = job;
-const posting = jobPosting(job);
 
 // The filter reads years separately. When the two disagree, the quote would contradict the number.
 const stated = details?.experienceYears;
@@ -73,6 +71,7 @@ const sections = [
 <Base
   title={`${job.title} at ${job.company} | InternGate`}
   description={details?.summary ?? `${typeName(job)} role at ${job.company}. ${place(job)}.`}
+  noindex={!details}
 >
   <nav class="crumbs" aria-label="Breadcrumb">
     <a href="/">Home</a>
@@ -184,5 +183,4 @@ const sections = [
       </div>
     </section>
   </article>
-  {posting && <script is:inline type="application/ld+json" set:html={posting} />}
 </Base>

@@ -409,7 +409,7 @@ Each stage ends with something that can be tested.
 ### Stage 2: Board and SEO, then launch (weeks 3 to 5)
 - Board: internship and full-time tabs, search, filters for company, city, mode and experience, sort, shareable URLs, detail pane, mobile layout.
 - Pages: job, company, role and city, with sitemap, canonical URLs and RSS.
-- Add `JobPosting` data to individual job pages only, and remove it when a role closes. Built; it appears only on roles whose posting has been read. Google asks for the full job description there and we publish only a summary, so check its policy before launch.
+- Add `JobPosting` data to individual job pages only, and remove it when a role closes. Built, then taken off the pages on 25 December 2026: Google requires the full job description there, we publish only a summary, and it may penalise sites that break its rules.
 - A closed role's page currently disappears. Before launch, keep its address and show that the role has closed.
 - Create role and city pages only when they have at least 5 live roles, to avoid thin pages.
 - Add About, Privacy, Terms, Contact and removal-request pages, plus light and dark themes. Built: About, Privacy and Terms, with contact and removal requests by email, and both themes. Before launch, set the site's own address in `apps/web/src/lib/site.ts` (the pages say "coming soon" until then) and have a lawyer read Privacy and Terms.

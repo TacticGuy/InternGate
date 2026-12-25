@@ -41,7 +41,7 @@ it manages roughly 150 postings a day. Without either key, a model on your own c
 ## Publishing
 
 The site runs on Cloudflare Workers. To publish by hand, run `npx cf deploy` in `apps/web` after `npx cf auth login`.
-Until launch it is closed to search engines: `robots.txt` blocks them and every page sends `X-Robots-Tag: noindex`.
+It is open to search engines. `/sitemap.xml` lists its pages, and `https://interngate.in` is the main address.
 
 ## Job updates
 
@@ -106,4 +106,5 @@ Set `CRAWLER_USER_AGENT` to the site name and a contact address before running i
 - A board that cannot be read is an error, never an empty board, so an outage cannot close jobs.
 - When a hiring system answers "too many requests" without a short waiting time, the crawler sends it nothing more in that run.
 - Every table has row-level security, and browser keys can read nothing by default.
-- `robots.txt` blocks search engines until launch.
+- A role without a summary asks search engines not to list its page.
+- Pages carry no `JobPosting` data, because Google requires the full job description in it.

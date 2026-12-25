@@ -4,6 +4,8 @@ const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '
 
 /**
  * Search engines' description of a role (schema.org JobPosting), as the text of a JSON-LD script.
+ * Not on the site: Google requires the full job description here and may penalise sites that give less, and we
+ * publish only a summary. See PLAN.md, stage 2.
  * Null when a field they require is unknown, because a partial record is treated as an error.
  */
 export function jobPosting(job: SiteListing): string | null {

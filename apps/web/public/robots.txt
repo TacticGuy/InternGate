@@ -1,3 +1,4 @@
-# Closed to search engines until launch (PLAN.md, stage 2).
 User-agent: *
-Disallow: /
+Allow: /
+
+Sitemap: https://interngate.in/sitemap.xml
