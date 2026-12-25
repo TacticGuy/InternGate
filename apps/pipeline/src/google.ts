@@ -17,12 +17,13 @@ interface Model {
 const model = (name: string, perMinute: number): Model => ({ name, gap: 60_000 / perMinute, next: 0, spent: false });
 
 /**
- * Flash-Lite answers in seconds, reportedly 500 times a day for each version. Gemma's daily limit is far higher,
- * but it is slow and often too busy to answer, so it only reads what the others leave.
+ * The free limits, from the project's page in AI Studio on 25 December 2026: each Flash-Lite 15 requests a minute and
+ * 500 a day; each Gemma 14,400 a day but only 16,000 tokens a minute, which is about 6 postings. Gemma is also slow
+ * and often too busy to answer, so it only reads what the others leave.
  */
 const newModels = () => [
   [model('gemini-3.5-flash-lite', 13), model('gemini-3.1-flash-lite', 13)],
-  [model('gemma-4-26b-a4b-it', 24), model('gemma-4-31b-it', 24)],
+  [model('gemma-4-26b-a4b-it', 5), model('gemma-4-31b-it', 5)],
 ];
 let groups = newModels();
 /** For tests. */
