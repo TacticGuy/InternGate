@@ -194,6 +194,9 @@ svg { flex: none; }
 .seg label:hover span { color: var(--ink); }
 .seg input:checked + span { background: var(--pick); color: var(--pick-ink); }
 .seg input:checked + span b { background: color-mix(in oklab, var(--pick-ink) 16%, transparent); color: var(--pick-ink); }
+/* Before the script adds the lens, the choice already looks like it, so nothing changes shade as the page loads. */
+.seg:not(:has(.seg-lens)) input:checked + span { background: var(--lg-fill); box-shadow: var(--lg-shadow), inset 0 0 0 1px color-mix(in oklab, var(--ink) 12%, transparent); color: var(--ink); }
+.seg:not(:has(.seg-lens)) input:checked + span b { background: color-mix(in oklab, var(--ink) 12%, transparent); color: var(--ink); }
 .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .find { flex: 1 1 240px; display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 14px; border-radius: var(--r-pill); color: var(--ink-3); cursor: text; }
@@ -332,6 +335,8 @@ svg { flex: none; }
 
 /* Pages of the list, after beUI's pagination: quiet round numbers, and a solid pill that glides to the page
    being read (src/scripts/motion.ts). */
+/* Waiting for the rest of the roles before a filter can be applied. */
+.feed.is-waiting { opacity: 0.35; pointer-events: none; transition: opacity 0.2s var(--ease-out) 0.15s; }
 .pager { position: relative; isolation: isolate; margin-top: 1.5rem; }
 .pg-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; }
 .pager button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 36px; height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink-2); font-size: 0.8125rem; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out), scale 0.34s var(--spring-press); }

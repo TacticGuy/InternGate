@@ -1,0 +1,63 @@
+---
+import { categoryOf, type SiteListing } from '@interngate/core';
+import { age, experience, isFresh, jobPath, pay, place, typeName } from '../lib/format.ts';
+import Crest from './Crest.astro';
+
+interface Props {
+  job: SiteListing;
+  /** When the list was made, in milliseconds. */
+  now: number;
+}
+
+const { job, now } = Astro.props;
+const { details } = job;
+const stated = details?.pay ? pay(details.pay.value) : null;
+// A card shows a few short skills. The AI sometimes lists a whole requirement as one; the role page has those.
+const skills = (details?.skills ?? []).filter((skill) => skill.length <= 30).slice(0, 4);
+const experienceLabel = experience(job) ?? (job.type === 'internship' ? null : 'Experience not stated');
+---
+<li
+  class="row"
+  data-slug={job.slug}
+  data-type={job.type}
+  data-cat={categoryOf({ title: job.title, skills: details?.skills })}
+  data-company={job.company}
+  data-cities={job.cities.join('|')}
+  data-years={job.minYears ?? ''}
+  data-remote={job.remote ? '1' : ''}
+  data-search={[job.title, job.company, ...job.cities, job.place ?? '', ...(details?.skills ?? [])].join(' ').toLowerCase()}
+>
+  <Crest company={job.company} />
+  <div class="row-main">
+    <p class="co">{job.company}</p>
+    <h2 class="role">
+      <a href={jobPath(job)}>{job.title}</a>
+    </h2>
+    <p class="meta">
+      <span>{place(job)}</span>
+      <span class:list={['kind', job.type]}>{typeName(job)}</span>
+      {experienceLabel && <span>{experienceLabel}</span>}
+      {stated && <span class="cash">{stated}</span>}
+    </p>
+    {skills.length > 0 && (
+      <ul class="chips" aria-label="Skills">
+        {skills.map((skill) => <li class="chip">{skill}</li>)}
+      </ul>
+    )}
+    {details && details.duties.length > 0 && (
+      <ul class="duties">
+        {details.duties.slice(0, 3).map((duty) => <li>{duty}</li>)}
+      </ul>
+    )}
+    <div class="row-acts">
+      <a class="alt" href={jobPath(job)} data-open tabindex="-1">Details</a>
+      <a class="go" href={job.url} target="_blank" rel="noopener noreferrer">
+        Apply<span class="sr-only"> to {job.title} at {job.company} on the employer's site (opens in a new tab)</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+      </a>
+    </div>
+  </div>
+  <p class:list={['age', { fresh: isFresh(job.postedAt, now) }]}>
+    {job.postedAt ? <time datetime={job.postedAt} data-age>{age(job.postedAt, now)}</time> : <span>Date not stated</span>}
+  </p>
+</li>

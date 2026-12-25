@@ -1,0 +1,13 @@
+---
+import JobCard from '../../components/JobCard.astro';
+import { newestFirst } from '../../lib/board.ts';
+import { siteData } from '../../lib/site-data.ts';
+
+// Every job card and nothing else. The home page has only the first few, so it can be used at once, and adds
+// these after it is showing (components/JobBoard.astro).
+export const partial = true;
+
+const { checkedAt, listings } = siteData ?? { checkedAt: '', listings: [] };
+const now = Date.parse(checkedAt);
+---
+{newestFirst(listings).map((job) => <JobCard job={job} now={now} />)}

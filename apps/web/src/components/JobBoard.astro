@@ -1,7 +1,7 @@
 ---
-import { categories, categoryOf, type Category, type SiteData, type SiteListing } from '@interngate/core';
-import { age, experience, isFresh, jobPath, pay, place, typeName } from '../lib/format.ts';
-import Crest from './Crest.astro';
+import { categories, categoryOf, type Category, type SiteData } from '@interngate/core';
+import { newestFirst, PAGE } from '../lib/board.ts';
+import JobCard from './JobCard.astro';
 import LogoCloud from './LogoCloud.astro';
 import Pick from './Pick.astro';
 
@@ -9,7 +9,6 @@ type Props = SiteData;
 
 const { checkedAt, listings } = Astro.props;
 const now = Date.parse(checkedAt);
-const newestFirst = listings.toSorted((a, b) => (b.postedAt ?? '').localeCompare(a.postedAt ?? ''));
 const internships = listings.filter((job) => job.type === 'internship').length;
 const remote = listings.filter((job) => job.remote).length;
 
@@ -21,15 +20,12 @@ const companyOptions = counted(listings.map((job) => job.company)).sort((a, b) =
 const busiest = companyOptions.toSorted((a, b) => b.count - a.count || byName(a.label, b.label)).map(({ value }) => value);
 const any = { value: '', label: 'Any' };
 
-const category = new Map(listings.map((job) => [job.slug, categoryOf({ title: job.title, skills: job.details?.skills })]));
+const fields = listings.map((job) => categoryOf({ title: job.title, skills: job.details?.skills }));
 const categoryNames: Record<Category, { label: string; title?: string }> = {
   software: { label: 'Software' },
   hardware: { label: 'Hardware' },
   misc: { label: 'Misc', title: 'Mechanical, civil, electrical, IT support, business systems and other engineering roles' },
 };
-
-const experienceLabel = (job: SiteListing) =>
-  experience(job) ?? (job.type === 'internship' ? null : 'Experience not stated');
 ---
 <section class="lede">
   <div class="lede-text">
@@ -69,7 +65,7 @@ const experienceLabel = (job: SiteListing) =>
   <div class="feed-col">
     <div class="feed-bar">
       <p class="feed-head" role="status">
-        <span id="count">{listings.length} roles</span>
+        <span id="count">{listings.length > PAGE ? `1 to ${PAGE} of ` : ''}{listings.length} {listings.length === 1 ? 'role' : 'roles'}</span>
         <button id="clear" class="link" type="button" hidden>Clear filters</button>
       </p>
       {/* Beside the list it sorts, but part of the filter form above. */}
@@ -81,69 +77,15 @@ const experienceLabel = (job: SiteListing) =>
             <label title={categoryNames[value].title}>
               <input type="radio" name="cat" value={value} form="filters" />
               <span>
-                {categoryNames[value].label} <b data-count={value}>{[...category.values()].filter((c) => c === value).length}</b>
+                {categoryNames[value].label} <b data-count={value}>{fields.filter((field) => field === value).length}</b>
               </span>
             </label>
           ))
         }
       </fieldset>
     </div>
-    <ul id="jobs" class="feed">
-      {
-        newestFirst.map((job) => {
-          const details = job.details;
-          const stated = details?.pay ? pay(details.pay.value) : null;
-          // A card shows a few short skills. The AI sometimes lists a whole requirement as one; the role page has those.
-          const skills = (details?.skills ?? []).filter((skill) => skill.length <= 30).slice(0, 4);
-          return (
-            <li
-              class="row"
-              data-slug={job.slug}
-              data-type={job.type}
-              data-cat={category.get(job.slug)}
-              data-company={job.company}
-              data-cities={job.cities.join('|')}
-              data-years={job.minYears ?? ''}
-              data-remote={job.remote ? '1' : ''}
-              data-search={[job.title, job.company, ...job.cities, job.place ?? '', ...(details?.skills ?? [])].join(' ').toLowerCase()}
-            >
-              <Crest company={job.company} />
-              <div class="row-main">
-                <p class="co">{job.company}</p>
-                <h2 class="role">
-                  <a href={jobPath(job)}>{job.title}</a>
-                </h2>
-                <p class="meta">
-                  <span>{place(job)}</span>
-                  <span class:list={['kind', job.type]}>{typeName(job)}</span>
-                  {experienceLabel(job) && <span>{experienceLabel(job)}</span>}
-                  {stated && <span class="cash">{stated}</span>}
-                </p>
-                {skills.length > 0 && (
-                  <ul class="chips" aria-label="Skills">
-                    {skills.map((skill) => <li class="chip">{skill}</li>)}
-                  </ul>
-                )}
-                {details && details.duties.length > 0 && (
-                  <ul class="duties">
-                    {details.duties.slice(0, 3).map((duty) => <li>{duty}</li>)}
-                  </ul>
-                )}
-                <div class="row-acts">
-                  <a class="alt" href={jobPath(job)} data-open tabindex="-1">Details</a>
-                  <a class="go" href={job.url} target="_blank" rel="noopener noreferrer">
-                    Apply<span class="sr-only"> to {job.title} at {job.company} on the employer's site (opens in a new tab)</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
-                  </a>
-                </div>
-              </div>
-              <p class:list={['age', { fresh: isFresh(job.postedAt, now) }]}>
-                {job.postedAt ? <time datetime={job.postedAt} data-age>{age(job.postedAt, now)}</time> : <span>Date not stated</span>}
-              </p>
-            </li>
-          );
-        })
-      }
+    <ul id="jobs" class="feed" data-total={listings.length}>
+      {newestFirst(listings).slice(0, PAGE).map((job) => <JobCard job={job} now={now} />)}
     </ul>
     <nav id="pager" class="pager" aria-label="Pages" hidden><div class="pg-row"></div></nav>
     <div id="none" class="void" hidden>
@@ -168,9 +110,8 @@ const experienceLabel = (job: SiteListing) =>
   import { holdToSlide } from '../scripts/hold.ts';
   import { digitSwap, glider } from '../scripts/motion.ts';
   import { setUpSegs, syncSegs } from '../scripts/seg.ts';
-
-  /** Roles on one page of the list. */
-  const PAGE = 20;
+  import { CARDS, PAGE } from '../lib/board.ts';
+  import { age } from '../lib/format.ts';
 
   const form = document.querySelector<HTMLFormElement>('#filters')!;
   const list = document.querySelector<HTMLUListElement>('#jobs')!;
@@ -186,12 +127,39 @@ const experienceLabel = (job: SiteListing) =>
   const pane = document.querySelector<HTMLElement>('#pane')!;
   const idle = document.querySelector<HTMLElement>('#pane-idle')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  // Every role stays in memory; the list holds only the page being read.
-  const rows = [...list.querySelectorAll<HTMLLIElement>(':scope > li')];
-  const newest = [...rows];
-  const byCompany = rows.toSorted((a, b) =>
-    a.dataset.company!.localeCompare(b.dataset.company!, 'en', { sensitivity: 'base' }),
-  );
+  // The page comes with the newest roles only, so it can be used at once. The rest are loaded below, after which
+  // every role stays in memory and the list holds only the page being read.
+  let rows = [...list.querySelectorAll<HTMLLIElement>(':scope > li')];
+  let byCompany: HTMLLIElement[] = [];
+  let state: 'loading' | 'ready' | 'failed' = 'loading';
+
+  async function loadCards() {
+    state = 'loading';
+    try {
+      const response = await fetch(CARDS);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const holder = document.createElement('template');
+      holder.innerHTML = await response.text();
+      // Cards already on the page stay, so nothing on screen is redrawn.
+      const shown = new Map(rows.map((row) => [row.dataset.slug, row]));
+      const now = Date.now();
+      rows = ([...holder.content.children] as HTMLLIElement[]).map((row) => shown.get(row.dataset.slug) ?? row);
+      for (const row of rows) {
+        const time = row.querySelector<HTMLTimeElement>('time[data-age]');
+        if (time) time.textContent = age(time.dateTime, now);
+      }
+      byCompany = rows.toSorted((a, b) =>
+        a.dataset.company!.localeCompare(b.dataset.company!, 'en', { sensitivity: 'base' }),
+      );
+    } catch {
+      // The next change of a filter or page tries again.
+      state = 'failed';
+      if (list.classList.contains('is-waiting')) count.textContent = 'The roles could not be loaded. Check your connection and try again.';
+      return;
+    }
+    state = 'ready';
+    render();
+  }
   let page = Math.max(1, Number(new URLSearchParams(location.search).get('page')) || 1);
 
   const suitsExperience = (wanted: string, { years, type }: DOMStringMap) => {
@@ -209,7 +177,7 @@ const experienceLabel = (job: SiteListing) =>
   function matching(params: URLSearchParams) {
     const get = (name: string) => params.get(name) ?? '';
     const words = get('q').toLowerCase().split(/\s+/);
-    return (get('sort') === 'company' ? byCompany : newest).filter(
+    return (get('sort') === 'company' ? byCompany : rows).filter(
       ({ dataset: data }) =>
         (!get('type') || data.type === get('type')) &&
         (!get('cat') || data.cat === get('cat')) &&
@@ -271,6 +239,17 @@ const experienceLabel = (job: SiteListing) =>
   let shownCount = '';
   function render() {
     const params = chosen();
+    if (state !== 'ready') {
+      // Until every role is here, only the plain first page can be shown.
+      const plain = params.size === 0 && page === 1;
+      if (state === 'failed' && !plain) void loadCards();
+      list.classList.toggle('is-waiting', !plain);
+      list.setAttribute('aria-busy', String(!plain));
+      if (plain) drawPager(Math.ceil(Number(list.dataset.total) / PAGE));
+      return;
+    }
+    list.classList.remove('is-waiting');
+    list.setAttribute('aria-busy', 'false');
     const found = matching(params);
     const pages = Math.max(1, Math.ceil(found.length / PAGE));
     page = Math.min(page, pages);
@@ -456,7 +435,7 @@ const experienceLabel = (job: SiteListing) =>
     const wanted = company.value === name ? '' : name;
     company.value = wanted;
     // Other filters stay, unless together they would leave nothing of this employer to show.
-    if (wanted && matching(chosen()).length === 0) {
+    if (wanted && state === 'ready' && matching(chosen()).length === 0) {
       const { value: sort } = form.elements.namedItem('sort') as HTMLSelectElement;
       form.reset();
       company.value = wanted;
@@ -480,6 +459,8 @@ const experienceLabel = (job: SiteListing) =>
   setUpSegs();
   restore();
   render();
+  // After the first paint, so the page shows before the browser reads thousands of cards.
+  requestAnimationFrame(() => setTimeout(loadCards));
   // AutoAnimate (MIT, auto-animate.formkit.com) slides cards in and out as filters and pages change.
   if (!reduced.matches) autoAnimate(list, { duration: 260, easing: 'cubic-bezier(.16,1,.3,1)' });
 </script>
