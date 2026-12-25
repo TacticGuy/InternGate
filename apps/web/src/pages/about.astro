@@ -25,8 +25,8 @@ const employers = new Set(listings.map((job) => job.company)).size;
     <h2>Where the roles come from</h2>
     <p>
       Several times a day we check the openings each employer publishes, on its own careers site or on the hiring system it uses,
-      such as Greenhouse, Lever, Workday, Ashby, Workable or Zoho Recruit. We read only what is public, and on employers'
-      own careers sites we follow their robots.txt rules.
+      such as Greenhouse, Lever, Workday, Ashby, Workable or Zoho Recruit. We read only what is public, and pause
+      between requests so we don't overload anyone's site.
     </p>
     <p>
       We keep roles in India that are engineering work and either internships or full-time roles asking for less than
