@@ -3,7 +3,7 @@ import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import '../styles/global.css';
 import { day } from '../lib/format.ts';
-import { ANALYTICS_TOKEN, CONTACT_EMAIL } from '../lib/site.ts';
+import { ABOUT_SITE, ANALYTICS_TOKEN, CONTACT_EMAIL } from '../lib/site.ts';
 import { siteData } from '../lib/site-data.ts';
 
 interface Props {
@@ -36,7 +36,13 @@ const nav = [
       noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
     }
     <meta name="color-scheme" content="dark light" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {/* Google shows a site's icon only from sizes of 48px and up. */}
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:site_name" content="InternGate" />
+    {Astro.url.pathname === '/' && <script is:inline type="application/ld+json" set:html={JSON.stringify(ABOUT_SITE)} />}
     <script is:inline src="/theme.js"></script>
   </head>
   <body>
@@ -92,7 +98,7 @@ const nav = [
     <footer class="foot">
       <div class="wrap foot-in">
         <div class="foot-text">
-          <p><b>InternGate</b> lists engineering internships and entry-level jobs in India from employers' own career pages.</p>
+          <p><b>InternGate</b> lists engineering internships and entry-level jobs in India, checked several times a day.</p>
           <p>We are not the employer. Always read the employer's posting before you apply.</p>
         </div>
         <nav class="foot-nav" aria-label="About InternGate">
