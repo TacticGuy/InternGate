@@ -34,6 +34,20 @@ const nav = [
     <script is:inline src="/theme.js"></script>
   </head>
   <body>
+    {
+      Astro.url.pathname === '/' && (
+        <div class="intro" aria-hidden="true">
+          <div class="intro-blur" />
+          <div class="intro-sheet" />
+          <div class="wrap bar-in">
+            <svg class="mark" viewBox="0 0 32 32">
+              <rect width="32" height="32" rx="9" />
+              <path d="M9.5 24V14.5a6.5 6.5 0 0 1 13 0V24M16 24V13.5" />
+            </svg>
+          </div>
+        </div>
+      )
+    }
     <a class="skip" href="#main">Skip to content</a>
     <header class="bar">
       <div class="wrap bar-in">

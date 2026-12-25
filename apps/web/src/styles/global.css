@@ -698,6 +698,51 @@ a.co-cell:focus-visible { outline-offset: -3px; border-radius: var(--r-card); }
   .brand span { display: none; }
 }
 
+/* ---- Opening ---------------------------------------------------------- */
+/* The logo fades in at the centre, holds, and glides to its place in the header; then the page opens in a
+   circle from it, as a theme change does, going from blurred to clear. public/theme.js decides when it plays. The logo sits in a copy of the header's
+   own row, so it always lands exactly on the real one. */
+@property --intro-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.intro { display: none; }
+:root[data-intro] .intro {
+  /* From the left edge to the logo, whatever the window's width. */
+  --intro-x: calc(max(0px, (100cqw - var(--wrap) - 2 * var(--pad)) / 2) + var(--pad));
+  --intro-y: calc((var(--bar-h) - 1px) / 2);
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  container-type: size;
+}
+.intro .bar-in { position: relative; height: calc(var(--bar-h) - 1px); }
+.intro .mark { animation: intro-mark 1.75s linear both; }
+/* Two layers over the page, each with a soft round hole that grows from the logo. The first hides the page; the
+   second blurs it and trails behind, so each part of the page shows up blurred and then turns sharp. */
+.intro-sheet, .intro-blur { position: absolute; inset: 0; animation: intro-open 1.8s 1.55s cubic-bezier(0.35, 0, 0.35, 1) both; }
+.intro-sheet {
+  --hole: radial-gradient(circle at calc(var(--intro-x) + 15px) var(--intro-y), transparent var(--intro-r), #000 calc(var(--intro-r) + 30cqw));
+  background: var(--bg);
+  -webkit-mask-image: var(--hole);
+  mask-image: var(--hole);
+}
+.intro-blur {
+  --hole: radial-gradient(circle at calc(var(--intro-x) + 15px) var(--intro-y), transparent calc(var(--intro-r) - 30cqw), #000 calc(var(--intro-r) + 5cqw));
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  -webkit-mask-image: var(--hole);
+  mask-image: var(--hole);
+}
+@keyframes intro-mark {
+  0% { opacity: 0; filter: blur(3px); transform: translate(calc(50cqw - var(--intro-x) - 15px), calc(50cqh - var(--intro-y))) scale(2.6); animation-timing-function: ease; }
+  22% { opacity: 1; filter: blur(0); transform: translate(calc(50cqw - var(--intro-x) - 15px), calc(50cqh - var(--intro-y))) scale(3.2); }
+  59% { opacity: 1; filter: blur(0); transform: translate(calc(50cqw - var(--intro-x) - 15px), calc(50cqh - var(--intro-y))) scale(3.2); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  100% { opacity: 1; filter: blur(0); transform: none; }
+}
+@keyframes intro-open {
+  from { --intro-r: -30cqw; }
+  to { --intro-r: calc(hypot(100cqw, 100cqh) + 30cqw); }
+}
+
 /* Animated Theme Toggler, adapted from Magic UI (magicui.design, MIT licence, copyright Magic UI; see
    THIRD_PARTY_NOTICES.md): the new theme is revealed in a growing circle (public/theme.js). */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

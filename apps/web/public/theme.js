@@ -13,6 +13,30 @@
   } catch {}
   root.dataset.theme = saved === 'light' ? 'light' : 'dark';
 
+  // The opening: the logo shows in the centre and glides to the header, then the page opens out from it (.intro in
+  // global.css). Only when a visit starts on the home page, and not for readers who ask for reduced motion.
+  // The board waits for `intro:done` before it reads all the roles in, which would make the opening stutter.
+  let seen = 'yes';
+  try {
+    seen = sessionStorage.getItem('intro');
+    sessionStorage.setItem('intro', 'yes');
+  } catch {}
+  if (!seen && location.pathname === '/' && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    root.dataset.intro = '';
+    const skips = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    const end = () => {
+      if (!('intro' in root.dataset)) return;
+      delete root.dataset.intro;
+      for (const name of skips) removeEventListener(name, end);
+      document.dispatchEvent(new Event('intro:done'));
+    };
+    document.addEventListener('animationend', (event) => {
+      if (event.animationName === 'intro-open') end();
+    });
+    // Anyone who starts using the page gets it at once.
+    for (const name of skips) addEventListener(name, end, { passive: true });
+  }
+
   const LENGTH = 520;
 
   document.addEventListener('click', (event) => {
