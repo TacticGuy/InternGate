@@ -1,7 +1,6 @@
 # InternGate
 
 Engineering internships and entry-level jobs in India, filterable by graduation year and eligibility.
-[PLAN.md](PLAN.md) has the product plan, architecture and build stages.
 
 ## Run it
 

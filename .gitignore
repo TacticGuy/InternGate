@@ -17,3 +17,6 @@ apps/web/src/data/jobs.json
 
 # Written by "npm run logos"
 apps/web/src/data/logos/
+
+# Private notes, kept on this computer only
+PLAN.md
