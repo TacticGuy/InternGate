@@ -30,7 +30,7 @@ Without a key, a model on your own computer does it: install [Ollama](https://ol
 | `npm run survey` | Reads every employer's live job board, reports how many roles qualify and gives them to the local site. Pauses 1 to 5 seconds between requests, so allow about 30 minutes. Pages on employers' own careers sites are kept for two weeks, so later runs open only new ones. |
 | `npm run survey -- --cached` | Reports again on the last download, after a filter change |
 | `npm run survey -- --ats lever` | Downloads one hiring system again and keeps the last download of the others |
-| `npm run enrich` | Has the AI model read each listed posting that is new or changed, and adds the results to the local site. Saves after each posting, so it can be stopped and run again. Skips a posting that failed on two runs until it changes. |
+| `npm run enrich` | Has the AI model read each listed posting that is new or changed, and adds the results to the local site. Saves after each posting, so it can be stopped and run again. Skips a posting that failed on six runs until it changes. |
 | `npm run enrich -- --with local` | Uses the model on this computer even when `GEMINI_API_KEY` is set |
 | `npm run enrich -- --with claude` | Uses Claude instead. Costs money and needs `ANTHROPIC_API_KEY` in `.env`. |
 | `npm run enrich -- --dry-run` | Counts what would be read |
@@ -42,17 +42,18 @@ Without a key, a model on your own computer does it: install [Ollama](https://ol
 The site runs on Cloudflare Workers. To publish by hand, run `npx cf deploy` in `apps/web` after `npx cf auth login`.
 Until launch it is closed to search engines: `robots.txt` blocks them and every page sends `X-Robots-Tag: noindex`.
 
-## Nightly update
+## Job updates
 
-[`.github/workflows/nightly.yml`](.github/workflows/nightly.yml) runs at 2 am India time on GitHub's computers:
+[`.github/workflows/nightly.yml`](.github/workflows/nightly.yml) runs four times a day on GitHub's computers, at about 12:53 and
+6:53, am and pm, India time. GitHub often starts scheduled runs late, sometimes by hours.
 
 1. Collects the jobs. A board that fails keeps its last good copy for 3 days, then its roles are taken down.
-2. Has the AI read new postings for up to 210 minutes, internships first. Google's free models do this when the
+2. Has the AI read new postings for up to 60 minutes, internships first. Google's free models do this when the
    `GEMINI_API_KEY` secret is set, about 1,000 postings a day. Without it, a model runs on GitHub's computer, which has no graphics card and manages
-   about 20 postings a night. Any left over wait for the next night.
+   about 5 postings in an hour. Any left over wait for the next run.
 3. Checks the result (`npm run check-site`), saves the data for the next run, and publishes to Cloudflare.
 
-A few employers or postings fail on most nights; the run's page lists them as warnings and the next run tries again.
+A few employers or postings fail on most days; the run's page lists them as warnings and the next run tries again.
 When more than a tenth fail, or a step breaks, the run fails and GitHub emails the repository owner. A failed check
 publishes nothing.
 
@@ -73,7 +74,7 @@ the `readings` release on GitHub, choose Edit, remove the old `details.json`, at
 `apps/pipeline/out/`, and choose Update release. The next run uses it.
 
 GitHub pauses scheduled runs in a public repository after 60 days without a commit. Re-enable it from the Actions tab.
-Run it by hand from Actions > Nightly update > Run workflow.
+Run it by hand from Actions > Update jobs > Run workflow.
 
 ## Layout
 

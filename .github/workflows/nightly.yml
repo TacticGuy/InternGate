@@ -1,25 +1,28 @@
-# Every night: collect the jobs, have the AI read new postings, check the result and publish the site.
-# Runs on GitHub's computers, so no laptop needs to be on. README.md, "Nightly update", explains the setup.
-name: Nightly update
+# Four times a day: collect the jobs, have the AI read new postings, check the result and publish the site.
+# Runs on GitHub's computers, so no laptop needs to be on. README.md, "Job updates", explains the setup.
+name: Update jobs
 
 on:
   schedule:
-    - cron: '30 20 * * *' # 2:00 am India time. GitHub can start scheduled runs late.
+    # 12:53 am, 6:53 am, 12:53 pm and 6:53 pm India time. GitHub can start scheduled runs hours late, most of all
+    # those set for the start of an hour.
+    - cron: '23 1,7,13,19 * * *'
   workflow_dispatch:
     inputs:
       minutes:
         description: Minutes the AI may spend reading before the site is published
-        default: '210'
+        default: '60'
 
 permissions:
   contents: read
 
 concurrency:
+  # A run that is due while another is going waits for it.
   group: nightly
   cancel-in-progress: false
 
 env:
-  # The release holding a copy of the readings, such as ones made on a laptop. Its new ones are added every night.
+  # The release holding a copy of the readings, such as ones made on a laptop. Its new ones are added on every run.
   READINGS_RELEASE: readings
   OLLAMA_VERSION: 0.40.13
   # How the crawler names itself to employers' sites. Set the repository variable to add a contact address.
@@ -49,7 +52,7 @@ jobs:
           path: apps/pipeline/out
           key: pipeline-out-${{ github.run_id }}
           restore-keys: pipeline-out-
-      # Also what the night starts from if GitHub has lost its own copy. A failure only means more to read.
+      # Also what the run starts from if GitHub has lost its own copy. A failure only means more to read.
       - name: Add the readings copy from the release
         continue-on-error: true
         env:
@@ -70,7 +73,7 @@ jobs:
           JOB_FEED_URL: ${{ secrets.JOB_FEED_URL }}
         run: npm run survey
 
-      # Each employer's logo, from its own website or Wikidata. Logos are refreshed monthly, so most nights this
+      # Each employer's logo, from its own website or Wikidata. Logos are refreshed monthly, so most runs this
       # fetches nothing and only copies the saved ones into the site. A failure leaves letter badges.
       - name: Fetch employer logos
         continue-on-error: true
@@ -82,7 +85,7 @@ jobs:
         run: |
           count=$(npm run enrich -- --dry-run --with "$READER" | grep -oE '^[0-9]+ postings not read' | grep -oE '^[0-9]+')
           echo "count=$count" >> "$GITHUB_OUTPUT"
-      # If this fails, the night goes on without AI reading: the jobs are still checked and published.
+      # If this fails, the run goes on without AI reading: the jobs are still checked and published.
       - name: Install the AI model
         id: model
         if: steps.unread.outputs.count != '0' && env.READER == 'local'
@@ -114,13 +117,13 @@ jobs:
           # The Ollama service the installer started, for the local reader. There is no graphics card: a posting takes 7 to 11 minutes.
           OLLAMA_URL: http://127.0.0.1:11434
           OLLAMA_WAIT_SECONDS: 1500
-          MINUTES: ${{ inputs.minutes || '210' }}
+          MINUTES: ${{ inputs.minutes || '60' }}
         run: |
           [[ "$MINUTES" =~ ^[0-9]+$ ]] || { echo "::error::minutes must be a whole number"; exit 1; }
           # Keeps 80 minutes for a reading begun just before the limit, then checking, saving and publishing.
           left=$(( 340 - 80 - ($(date +%s) - STARTED_AT) / 60 ))
           minutes=$(( left < MINUTES ? left : MINUTES ))
-          if (( minutes < 10 )); then echo "::warning::No time left to read postings tonight."; exit 0; fi
+          if (( minutes < 10 )); then echo "::warning::No time left to read postings in this run."; exit 0; fi
           npm run enrich -- --with "$READER" --minutes "$minutes"
 
       - name: Check the site before publishing
@@ -146,7 +149,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx cf deploy --message "Nightly update ${{ github.run_id }}"
+        run: npx cf deploy --message "Job update ${{ github.run_id }}"
 
       # The site is already published. Failing now makes GitHub email the owner about what went wrong.
       - name: Report problems

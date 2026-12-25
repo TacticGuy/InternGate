@@ -20,7 +20,7 @@ import { OUT } from './site.ts';
 // stock icons that website tools ship with. An employer left without any keeps its letter badge.
 //
 // Logos are kept in out/logos and copied into the web app, which bundles them. Each is read again
-// after REFRESH_DAYS, and a failure is retried after RETRY_DAYS, so a nightly run fetches almost nothing.
+// after REFRESH_DAYS, and a failure is retried after RETRY_DAYS, so a usual run fetches almost nothing.
 // `npm run logos -- --only "Acme,Example"` reads just those employers again.
 
 const SIZE = 256;

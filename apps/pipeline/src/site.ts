@@ -18,7 +18,7 @@ export type BoardResult = Employer & Board & { error?: string; fetchedAt?: strin
 export const KEEP_FAILED_DAYS = 3;
 
 /**
- * A board that fails to load keeps its last good copy for a few days, so one bad night does not empty it.
+ * A board that fails to load keeps its last good copy for a few days, so one bad day does not empty it.
  * `previousAt` stands in for `fetchedAt` on copies saved before it existed.
  */
 export function keepLastGood(fresh: BoardResult[], previous: BoardResult[], previousAt: string, now: Date): BoardResult[] {
@@ -48,8 +48,8 @@ export const writeDetails = (details: SavedDetails) => writeFile(DETAILS, JSON.s
 /** Postings the AI could not read, by `detailsKey`, with the number of runs that failed on each. */
 export type Failures = Record<string, number>;
 const FAILURES = new URL('failures.json', OUT);
-/** A posting that failed on this many runs is skipped until it changes, so it cannot use up every night. */
-export const GIVE_UP_AFTER = 2;
+/** A posting that failed on this many runs is skipped until it changes, so it cannot use up every run. */
+export const GIVE_UP_AFTER = 6;
 
 export const readFailures = (): Promise<Failures> =>
   readFile(FAILURES, 'utf8').then(JSON.parse, (error: NodeJS.ErrnoException) => {
@@ -119,7 +119,7 @@ export const toSiteData = (boards: BoardResult[], checkedAt: string, details: Sa
   listings: pickListings(boards, checkedAt, details).map(({ listing }) => listing),
 });
 
-/** How much smaller the site may get in one run before it is held back. Sites rarely lose this many roles overnight. */
+/** How much smaller the site may get in one run before it is held back. Sites rarely lose this many roles in a day. */
 export const MOST_LOST = 0.3;
 
 /** Why the site should not be published, or null when it looks sound. `last` is the count last published. */

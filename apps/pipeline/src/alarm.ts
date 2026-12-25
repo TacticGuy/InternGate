@@ -1,6 +1,6 @@
 /**
  * Whether so many of a run's parts failed that someone should look. Among hundreds of employers and postings a few
- * fail on most nights and are tried again on the next, so those are only reported.
+ * fail on most runs and are tried again on the next, so those are only reported.
  */
 export const tooManyFailed = (failed: number, total: number) => failed > Math.max(5, total * 0.1);
 
