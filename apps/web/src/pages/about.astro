@@ -9,7 +9,7 @@ const employers = new Set(listings.map((job) => job.company)).size;
 <Doc
   title="About"
   description="How InternGate finds engineering internships and entry-level jobs in India, and what it does and does not do."
-  lede="InternGate lists engineering internships and entry-level jobs in India, taken straight from employers' own career pages."
+  lede="InternGate lists engineering internships and entry-level jobs in India, all at named employers and checked several times a day."
 >
   {
     listings.length > 0 && (
@@ -29,8 +29,12 @@ const employers = new Set(listings.map((job) => job.company)).size;
       between requests so we don't overload anyone's site.
     </p>
     <p>
+      Some employers' sites cannot be read that way. Their roles come from another job site's public list, which gives
+      the main facts of each posting, and the summary is made from those facts.
+    </p>
+    <p>
       We keep roles in India that are engineering work and either internships or full-time roles asking for less than
-      three years of experience. When an employer takes a posting down, it leaves InternGate at the next check.
+      three years of experience. When an employer takes a posting down, it normally leaves InternGate at the next check.
     </p>
   </section>
 
@@ -38,7 +42,8 @@ const employers = new Set(listings.map((job) => job.company)).size;
     <h2>How each role is summarised</h2>
     <p>
       An AI model reads each new posting and writes a short summary in its own words, with the main duties and skills. It
-      also looks for pay, deadline, graduation years, degrees and minimum grades.
+      also looks for pay, deadline, graduation years, degrees and minimum grades. Until it has read a posting, we may show
+      another job site's summary, and the role's page says so.
     </p>
     <p>
       Each of those facts must come with a quote from the posting, and we check that the quote really appears there. If
@@ -51,7 +56,7 @@ const employers = new Set(listings.map((job) => job.company)).size;
     <h2>What InternGate does not do</h2>
     <ul class="dots">
       <li>We are not the employer or a recruiter, and we are not connected to the employers we list.</li>
-      <li>We do not take applications. You apply on the employer's own site.</li>
+      <li>We do not take applications. You apply on the employer's own site, or through its posting on LinkedIn.</li>
       <li>We do not charge anyone, and we have no accounts or sign-up.</li>
     </ul>
     <p class="doc-warn">

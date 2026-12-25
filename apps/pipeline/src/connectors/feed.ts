@@ -4,10 +4,11 @@ import { readPostings, type Connector } from './connector.ts';
 
 // For employers whose own careers site cannot be read. A job site that let us use its public job file lists them
 // there; the file's address is the setting JOB_FEED_URL. `token` is the employer's name in the file, or several
-// names joined by "|" where the file spells it in more than one way.
+// names joined by "|" where the file spells it in more than one way. A "|" inside a name is written "\\|".
 //
 // Only facts are taken: title, place, date, requirements and the employer's own link. The file's summaries are
-// that site's writing, so they are left out. A role with no link to the employer itself is skipped.
+// that site's writing, so they are left out. A role with no link to the employer itself links to the employer's
+// posting on LinkedIn, and is skipped when it has neither.
 
 const file = z.object({ jobs: z.array(z.unknown()).min(1) });
 const job = z.object({
@@ -24,8 +25,10 @@ const job = z.object({
   postedAt: z.number().nullish(),
 });
 
-/** Job boards. A link to one of these does not lead to the employer. */
-const JOB_BOARD = /(^|\.)(linkedin\.com|internshala\.com|hirist\.com|indeed\.com|naukri\.com|instahyre\.com|appcast\.io)$/i;
+/** Job boards, advertising trackers and general form builders. A link to one of these does not lead to the employer. */
+const JOB_BOARD =
+  /(^|\.)(linkedin\.com|internshala\.com|hirist\.(com|tech)|indeed\.com|naukri\.com|instahyre\.com|appcast\.io|jometer\.com|joveo\.com|prng\.co|gohiring\.com|hackajob\.com|sourcingxpress\.com|easyapply\.jobs|ycombinator\.com|webbtree\.com|binary\.so|forms\.gle|docs\.google\.com|emailmeform\.com)$/i;
+const LINKEDIN = /^https:\/\/([a-z]+\.)?linkedin\.com\/jobs\/view\/(?:[^/?#]*-)?(\d+)/i;
 const TRACKING = /^(ref|reference|src|source|utm_.*)$/i;
 
 /** Every employer here is in the same file, so one run downloads it once. */
@@ -39,11 +42,12 @@ export const feed: Connector = async (token) => {
 };
 
 export function parseFeed(data: unknown, token: string, feedHost: string) {
-  const names = token.split('|');
+  const names = namesIn(token);
   const own = file.parse(data).jobs.flatMap((item) => {
     const { company, applyUrl, url } = (item ?? {}) as Record<string, unknown>;
     if (!names.includes(company as string)) return [];
-    const link = [applyUrl, url].map((address) => employerLink(address, feedHost)).find(Boolean);
+    const links = [applyUrl, url];
+    const link = links.map((address) => employerLink(address, feedHost)).find(Boolean) ?? links.map(linkedIn).find(Boolean);
     return link ? [{ item, link }] : [];
   });
 
@@ -70,6 +74,52 @@ export function parseFeed(data: unknown, token: string, feedHost: string) {
       postedAt: posting.postedAt ? new Date(posting.postedAt).toISOString() : null,
     };
   });
+}
+
+const namesIn = (token: string) => token.split(/(?<!\\)\|/).map((name) => name.replaceAll('\\|', '|'));
+
+/**
+ * Companies in the file that are left out on purpose: recruiters, names that do not say who is hiring, and pages that
+ * are not the company's own. The rest are read from their own careers site under another name.
+ */
+const LEFT_OUT = new Set([
+  'Adani seven steps private limited', 'Apple Tree Arts', 'Archer', 'BlackRock IT Solutions', 'Clerk-Tech',
+  'cognizant technology solutions private limited', 'Havells India limited Alwar Rajasthan',
+  'HBeonLabs Technologies Private Limited', 'Icon Infoline Pvt. Ltd.', 'Isourse', 'Kran Consulting Pvt. Ltd',
+  'Krutrim Insights', 'Maven', 'ORG LINKED INDIA PRIVATE LIMITED', 'Pharmaceutical', 'Reliance jio infocomm limited',
+  'Subspace', 'Urban Naps - Wellness Pod',
+  'Abnormal Security', 'Akamai Technologies', 'Amazon Lab126', 'Amazon Music', 'Amazon Science', 'Amazon Web Services (AWS)',
+  'Applied Materials India', 'AQR Capital Management', 'ASSA ABLOY Group', 'Boeing India', 'Continental Industry',
+  'Cummins India', "Dr. Reddy's Laboratories", 'Eaton Corporation', 'EXL Solutions', 'EY Technology Solutions', 'Festo India',
+  'Fluke Corporation', 'Hexaware Technologies', 'HPE', 'Hitachi Solutions India Pvt Ltd', 'Honeywell Technologies', 'ICON plc',
+  'ICON Strategic Solutions', 'Infineon Technologies', 'KPMG India', 'Leucine - AI for Pharma',
+  'LPL Financial Global Capability Center', 'Merck Healthcare', 'Merck Life Science', 'Micron Technology', 'MSCI Inc.',
+  'NewSpace Research and Technologies', 'NTT DATA, Inc.', 'R360 Group', 'Renesas Electronics', 'SambaNova Systems',
+  'Southwest Airlines India Global Innovation Center', 'Standard Chartered India', 'Sumo India', 'Texas Instruments India',
+  'Toro Technology Center - India', 'United Airlines India Knowledge Center', 'Vecmocon Technologies', 'Wabtec Corporation',
+  'WSP in India', 'Zensar Technologies', 'ZF Group',
+]);
+
+/** The whole file, when this run has read it. */
+export const feedFile = async (): Promise<unknown> => download;
+
+/** Companies in the file that employers.ts does not have yet, so that someone can look at them. */
+export async function newInFeed(employers: { name: string; ats: string; token: string }[]): Promise<string[]> {
+  return download ? unlisted(await download, employers) : [];
+}
+
+export function unlisted(data: unknown, employers: { name: string; ats: string; token: string }[]): string[] {
+  const known = new Set(employers.flatMap(({ name, ats, token }) => (ats === 'feed' ? [name, ...namesIn(token)] : [name])).map((name) => name.toLowerCase()));
+  const companies = file.parse(data).jobs.map((item) => (item as { company?: unknown } | null)?.company);
+  return [...new Set(companies)]
+    .filter((name): name is string => typeof name === 'string' && !LEFT_OUT.has(name) && !known.has(name.toLowerCase()))
+    .sort();
+}
+
+/** The posting on LinkedIn, without tracking. */
+function linkedIn(address: unknown): string | null {
+  const id = typeof address === 'string' && LINKEDIN.exec(address)?.[2];
+  return id ? `https://www.linkedin.com/jobs/view/${id}/` : null;
 }
 
 /** The link to the posting on the employer's own site, without tracking, or null when it leads elsewhere. */

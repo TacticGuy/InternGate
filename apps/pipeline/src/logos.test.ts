@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { employers } from './employers.ts';
-import { findIcons, findPageLogos, fromIco, logoFile, manifestIcons, normalise } from './logos.ts';
+import { findIcons, findPageLogos, fromIco, logoFile, manifestIcons, normalise, savedLogos } from './logos.ts';
 
 const square = (size: number, colour: { r: number; g: number; b: number; alpha: number }) =>
   sharp({ create: { width: size, height: size, channels: 4, background: colour } }).png().toBuffer();
@@ -196,4 +196,9 @@ it('lists every employer website as a bare host name', () => {
     if (logo) expect(logo, name).toMatch(/^https:\/\//);
     if (website) expect(website, name).toMatch(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/);
   }
+});
+
+it('has an employer for every logo saved by hand', () => {
+  const files = new Set(employers.map(({ name }) => logoFile(name)));
+  expect([...savedLogos].filter((file) => !files.has(file))).toEqual([]);
 });

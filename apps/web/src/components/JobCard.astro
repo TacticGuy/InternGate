@@ -1,5 +1,6 @@
 ---
 import { categoryOf, type SiteListing } from '@interngate/core';
+import { applySite } from '../lib/apply.ts';
 import { age, experience, isFresh, jobPath, pay, place, typeName } from '../lib/format.ts';
 import Crest from './Crest.astro';
 
@@ -52,7 +53,7 @@ const experienceLabel = experience(job) ?? (job.type === 'internship' ? null : '
     <div class="row-acts">
       <a class="alt" href={jobPath(job)} data-open tabindex="-1">Details</a>
       <a class="go" href={job.url} target="_blank" rel="noopener noreferrer">
-        Apply<span class="sr-only"> to {job.title} at {job.company} on the employer's site (opens in a new tab)</span>
+        Apply<span class="sr-only"> to {job.title} at {job.company} on {applySite(job.url)} (opens in a new tab)</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
       </a>
     </div>

@@ -6,7 +6,9 @@
 import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { connectors } from './connectors/index.ts';
+import { feedFile, newInFeed } from './connectors/feed.ts';
 import { employers } from './employers.ts';
+import { explainer, explanationsIn, readExplanations, writeExplanations } from './explanations.ts';
 import { judge, rejectListing } from './filter.ts';
 import { tooManyFailed, warn } from './alarm.ts';
 import { BOARDS, keepLastGood, KEEP_FAILED_DAYS, OUT, readBoards, readDetails, toSiteData, writeSiteData, type BoardResult } from './site.ts';
@@ -65,7 +67,10 @@ const kept = boards.flatMap((board) =>
 );
 await writeFile(new URL('kept.json', OUT), JSON.stringify(kept, null, 1));
 
-const site = toSiteData(boards, (await stat(BOARDS)).mtime.toISOString(), await readDetails());
+// A failed download leaves the last explanations in place.
+const jobFile = await feedFile().catch(() => undefined);
+if (jobFile) await writeExplanations(explanationsIn(jobFile));
+const site = toSiteData(boards, (await stat(BOARDS)).mtime.toISOString(), await readDetails(), explainer(await readExplanations()));
 await writeSiteData(site);
 
 const internships = kept.filter((j) => j.employmentType === 'internship').length;
@@ -86,6 +91,10 @@ console.log(`  Internships: ${internships}`);
 console.log(`  Full-time, under 3 years stated: ${kept.length - internships - unstated}`);
 console.log(`  Full-time, experience not stated: ${unstated}`);
 console.log(`Given to the site: ${site.listings.length}, after merging repeated postings`);
+console.log(`  With another site's explanation until ours is ready: ${site.listings.filter((l) => l.borrowed).length}`);
+console.log(`  With no explanation: ${site.listings.filter((l) => !l.details).length}`);
+const unknown = jobFile ? await newInFeed(employers) : [];
+if (unknown.length) console.log(`In the job file but not in employers.ts, ${unknown.length}: ${unknown.join('; ')}`);
 // The run fails only when many boards do. Each failure is listed either way.
 for (const board of failed) {
   const shown = board.jobs.length ? `showing its copy from ${board.fetchedAt}` : 'its roles are not shown';

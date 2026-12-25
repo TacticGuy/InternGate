@@ -12,6 +12,7 @@ import { parseArgs } from 'node:util';
 import { tooManyFailed, warn } from './alarm.ts';
 import { Busy, CannotRead, NothingToRead, UsedUp } from './cannot-read.ts';
 import { detailsKey, readers, readPosting, savedReading } from './details.ts';
+import { explainer, readExplanations } from './explanations.ts';
 import { startOllama } from './ollama.ts';
 import {
   BOARDS,
@@ -45,6 +46,7 @@ const boards = await readBoards();
 const checkedAt = (await stat(BOARDS)).mtime.toISOString();
 const details = await readDetails();
 const failures = await readFailures();
+const explain = explainer(await readExplanations());
 const waiting = pickListings(boards, checkedAt, details).filter(({ job }) => !savedReading(details, job, reader));
 const unread = waiting.filter(({ job }) => (failures[detailsKey(reader, job)] ?? 0) < GIVE_UP_AFTER);
 // Internships first, then roles with no reading at all, in case the time or the free limit runs out.
@@ -79,7 +81,7 @@ if (!options['dry-run']) {
       await writeFailures(failures);
       if (Date.now() - siteSavedAt < 20_000) return;
       siteSavedAt = Date.now();
-      await writeSiteData(toSiteData(boards, checkedAt, details));
+      await writeSiteData(toSiteData(boards, checkedAt, details, explain));
     }));
 
   const work = async () => {
@@ -129,7 +131,7 @@ if (!options['dry-run']) {
   } finally {
     stop();
   }
-  await writeSiteData(toSiteData(boards, checkedAt, details));
+  await writeSiteData(toSiteData(boards, checkedAt, details, explain));
 
   const minutes = ((Date.now() - started) / 60_000).toFixed(1);
   const cost = reader.price && (used.input * reader.price.input + used.output * reader.price.output) / 1_000_000;

@@ -59,7 +59,7 @@ Setup, once:
 
 - **Secrets** (Settings > Secrets and variables > Actions > Secrets): `CLOUDFLARE_API_TOKEN`, a token made from
   Cloudflare's "Edit Cloudflare Workers" template, and `CLOUDFLARE_ACCOUNT_ID`. Also
-  `JOB_FEED_URL`, the address of the job file that lists Juspay and the Workday employers; without it, their roles are taken
+  `JOB_FEED_URL`, the address of the job file that lists about 390 employers, such as Juspay and Wells Fargo, and has stand-in summaries; without it, their roles are taken
   down after 3 days.
 - **Secret for summaries**: `GEMINI_API_KEY`, a free key from [Google AI Studio](https://aistudio.google.com/apikey).
   Optional backup: `GROQ_API_KEY`, a free key from [Groq](https://console.groq.com/keys).

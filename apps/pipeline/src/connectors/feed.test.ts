@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseFeed } from './feed.ts';
+import { parseFeed, unlisted } from './feed.ts';
 
 // Field names match the live file; the values are invented.
 const listed = {
@@ -47,11 +47,27 @@ test.each([
   expect(link({ applyUrl })).toEqual([clean]);
 });
 
-test("skips roles without a link to the employer", () => {
+test("links to LinkedIn only when there is no link to the employer", () => {
   const board = 'https://www.linkedin.com/jobs/view/1/';
-  expect(link({ applyUrl: board, url: 'https://www.feed.example/apply' })).toEqual([]);
-  expect(link({ applyUrl: 'https://acme.wd5.myworkdayjobs.com/Careers?q=R1', url: board })).toEqual([]);
+  expect(link({ applyUrl: 'https://tnl2.jometer.com/v2/job?jz=1', url: 'https://in.linkedin.com/jobs/view/qa-intern-at-acme-1?trk=x' })).toEqual([board]);
+  expect(link({ applyUrl: 'https://acme.wd5.myworkdayjobs.com/Careers?q=R1', url: board })).toEqual([board]);
   expect(link({ applyUrl: board })).toEqual([listed.url]);
+});
+
+test('skips roles that lead to neither', () => {
+  expect(link({ applyUrl: 'https://internshala.com/job/1', url: 'https://www.feed.example/apply' })).toEqual([]);
+  expect(link({ applyUrl: 'https://forms.gle/x', url: 'https://www.linkedin.com/company/acme' })).toEqual([]);
+});
+
+test('reports companies that are not listed yet', () => {
+  const jobs = ['Acme', 'acme two', 'Beta | Partner', 'Archer', 'New Co', 'New Co'].map((company) => ({ ...listed, company }));
+  const employers = [
+    { name: 'Acme', ats: 'lever', token: 'acme' },
+    { name: 'Acme Two', ats: 'feed', token: 'Acme Two India' },
+    { name: 'Beta', ats: 'feed', token: 'Beta \\| Partner' },
+  ];
+  expect(unlisted({ jobs }, employers)).toEqual(['New Co']);
+  expect(parseFeed({ jobs }, 'Beta \\| Partner', 'feed.example').jobs).toHaveLength(1);
 });
 
 test('an employer with nothing listed has no roles, but an empty file is an error', () => {

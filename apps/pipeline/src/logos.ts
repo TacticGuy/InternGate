@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { slugify } from '@interngate/core';
@@ -19,6 +20,9 @@ import { OUT } from './site.ts';
 // measured, and one with less than LEAST px of it is refused, as are flat colours, gradients and the
 // stock icons that website tools ship with. An employer left without any keeps its letter badge.
 //
+// A logo saved by hand in apps/pipeline/logos, under the name logoFile gives, is used as it is, and nothing is fetched.
+// It is for employers whose website has no usable logo or refuses automated visits.
+//
 // Logos are kept in out/logos and copied into the web app, which bundles them. Each is read again
 // after REFRESH_DAYS, and a failure is retried after RETRY_DAYS, so a usual run fetches almost nothing.
 // `npm run logos -- --only "Acme,Example"` reads just those employers again.
@@ -33,6 +37,8 @@ const RETRY_DAYS = 7;
 const DAY = 86_400_000;
 const LOGOS = new URL('logos/', OUT);
 const STATE = new URL('logos.json', OUT);
+const SAVED = new URL('../logos/', import.meta.url);
+export const savedLogos = new Set(readdirSync(SAVED));
 const WEB_LOGOS = new URL('../../web/src/data/logos/', import.meta.url);
 
 interface Entry {
@@ -502,7 +508,8 @@ async function readState(): Promise<Record<string, Entry>> {
   }
 }
 
-const hasSource = ({ website, logo }: Employer) => logo !== null && (website !== undefined || logo !== undefined);
+const hasSource = ({ name, website, logo }: Employer) =>
+  !savedLogos.has(logoFile(name)) && logo !== null && (website !== undefined || logo !== undefined);
 
 const isDue = (entry: Entry | undefined, { website, logo }: Employer, now: number) =>
   !entry ||
@@ -554,6 +561,7 @@ async function main() {
   // The web app bundles whatever is in its data folder.
   await rm(WEB_LOGOS, { recursive: true, force: true });
   await cp(LOGOS, WEB_LOGOS, { recursive: true });
+  await cp(SAVED, WEB_LOGOS, { recursive: true });
   const have = (await readdir(WEB_LOGOS)).length;
   console.log(`Logos: ${have} employers have one; copied to ${fileURLToPath(WEB_LOGOS)}`);
 }

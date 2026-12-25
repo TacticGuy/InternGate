@@ -2,6 +2,7 @@
 import type { SiteListing } from '@interngate/core';
 import Crest from '../../components/Crest.astro';
 import Base from '../../layouts/Base.astro';
+import { applySite, onLinkedIn } from '../../lib/apply.ts';
 import { day, experience, pay, place, typeName } from '../../lib/format.ts';
 import { siteData } from '../../lib/site-data.ts';
 
@@ -22,9 +23,11 @@ export function getStaticPaths() {
 
 const { job, atCompany } = Astro.props;
 const { details } = job;
+/** Our own reading of the posting. Another site's explanation says nothing about pay, degrees and the like. */
+const read = job.borrowed ? null : details;
 
 // The filter reads years separately. When the two disagree, the quote would contradict the number.
-const stated = details?.experienceYears;
+const stated = read?.experienceYears;
 const experienceQuote = stated?.value.min === job.minYears ? stated?.quote : undefined;
 const others = atCompany - 1;
 const companyHref = `/?${new URLSearchParams({ company: job.company })}`;
@@ -39,39 +42,39 @@ const strip: Fact[] = [
   { name: 'Location', value: place(job) },
   { name: 'Type', value: typeName(job) },
   { name: 'Experience', value: experience(job) },
-  ...(details ? [{ name: job.type === 'internship' ? 'Stipend' : 'Pay', value: details.pay && pay(details.pay.value) }] : []),
+  ...(read ? [{ name: job.type === 'internship' ? 'Stipend' : 'Pay', value: read.pay && pay(read.pay.value) }] : []),
   { name: 'Posted', value: job.postedAt && day(job.postedAt) },
 ];
 // Until the posting has been read, "Not stated" would be a guess, so these are left out.
-const requirements: Fact[] = details
+const requirements: Fact[] = read
   ? [
       { name: 'Experience', value: experience(job), quote: experienceQuote },
       {
         name: 'Graduation year',
-        value: details.graduationYears && details.graduationYears.value.join(', '),
-        quote: details.graduationYears?.quote,
+        value: read.graduationYears && read.graduationYears.value.join(', '),
+        quote: read.graduationYears?.quote,
       },
-      { name: 'Degree', value: details.degrees && details.degrees.value.join(', '), quote: details.degrees?.quote },
+      { name: 'Degree', value: read.degrees && read.degrees.value.join(', '), quote: read.degrees?.quote },
       {
         name: 'Minimum CGPA',
-        value: details.minCgpa && `${details.minCgpa.value} out of 10`,
-        quote: details.minCgpa?.quote,
+        value: read.minCgpa && `${read.minCgpa.value} out of 10`,
+        quote: read.minCgpa?.quote,
       },
-      { name: 'Pay', value: details.pay && pay(details.pay.value), quote: details.pay?.quote },
-      { name: 'Apply by', value: details.deadline && day(details.deadline.value), quote: details.deadline?.quote },
+      { name: 'Pay', value: read.pay && pay(read.pay.value), quote: read.pay?.quote },
+      { name: 'Apply by', value: read.deadline && day(read.deadline.value), quote: read.deadline?.quote },
     ]
   : [];
 const sections = [
   { id: 'overview', label: 'Overview' },
   ...(details && details.duties.length ? [{ id: 'responsibilities', label: 'Responsibilities' }] : []),
-  ...(details ? [{ id: 'requirements', label: 'Requirements' }] : []),
+  ...(read ? [{ id: 'requirements', label: 'Requirements' }] : []),
   { id: 'apply', label: 'How to apply' },
 ];
 ---
 <Base
   title={`${job.title} at ${job.company} | InternGate`}
   description={details?.summary ?? `${typeName(job)} role at ${job.company}. ${place(job)}.`}
-  noindex={!details}
+  noindex={!read}
 >
   <nav class="crumbs" aria-label="Breadcrumb">
     <a href="/">Home</a>
@@ -110,7 +113,7 @@ const sections = [
 
     <div class="job-acts">
       <a class="go big" href={job.url} target="_blank" rel="noopener noreferrer">
-        Apply<span class="sr-only"> on the employer's site (opens in a new tab)</span>
+        Apply<span class="sr-only"> on {applySite(job.url)} (opens in a new tab)</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </a>
       {others > 0 && <a class="alt big" href={companyHref}>All roles at {job.company}</a>}
@@ -128,12 +131,14 @@ const sections = [
             <>
               <p class="summary">{details.summary}</p>
               <p class="note">
-                Summarised by AI from {job.company}'s posting. Words in quotation marks are the employer's own. The
-                posting itself is the source of truth, so check it before you apply.
+                {read
+                  ? `Summarised by AI from ${job.company}'s posting. Words in quotation marks are the employer's own.`
+                  : `This summary comes from another job site, not from ${job.company}.`}{' '}
+                The posting itself is the source of truth, so check it before you apply.
               </p>
             </>
           ) : (
-            <p class="summary">We have no summary for this role yet. The employer's page has whatever details they have given.</p>
+            <p class="summary">We have no summary for this role yet. The posting has whatever details they have given.</p>
           )
         }
       </div>
@@ -149,7 +154,7 @@ const sections = [
     }
 
     {
-      details && (
+      read && (
         <section id="requirements" class="sec">
           <h2>Requirements</h2>
           <div>
@@ -174,7 +179,7 @@ const sections = [
       <h2>How to apply</h2>
       <div>
         <p>
-          Apply on {job.company}'s own site. InternGate links to the posting and never asks you for money or documents.
+          {onLinkedIn(job.url) ? `Apply through ${job.company}'s posting on LinkedIn.` : `Apply on ${job.company}'s own site.`} InternGate links to the posting and never asks you for money or documents.
         </p>
         <a class="go" href={job.url} target="_blank" rel="noopener noreferrer">
           Open the posting<span class="sr-only"> (opens in a new tab)</span>

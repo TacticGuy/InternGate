@@ -17,6 +17,8 @@ export interface SiteListing {
   source: AtsType;
   /** What the AI step read from the posting, or null when it has not read this one yet. */
   details: JobDetails | null;
+  /** True when `details` is another job site's explanation. It holds only the summary, duties and skills. */
+  borrowed?: boolean;
 }
 
 export interface SiteData {

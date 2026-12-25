@@ -4,6 +4,7 @@ import { citiesIn, jobSlug, type RawJob, type SiteData, type SiteListing } from 
 import type { Board } from './connectors/connector.ts';
 import { savedReading, type SavedDetails } from './details.ts';
 import type { Employer } from './employers.ts';
+import type { explainer } from './explanations.ts';
 import { judge, TOO_MANY_YEARS } from './filter.ts';
 
 export const OUT = new URL('../out/', import.meta.url);
@@ -72,6 +73,7 @@ export function pickListings(
   boards: BoardResult[],
   checkedAt: string,
   details: SavedDetails,
+  explain?: ReturnType<typeof explainer>,
 ): { job: RawJob; listing: SiteListing }[] {
   const picked = new Map<string, { job: RawJob; listing: SiteListing }>();
   for (const board of boards) {
@@ -85,6 +87,7 @@ export function pickListings(
       if (type === 'fulltime' && minYears !== null && minYears >= TOO_MANY_YEARS) continue;
       if (read?.deadline && read.deadline.value < checkedAt.slice(0, 10)) continue;
 
+      const borrowed = read ? null : (explain?.(board.name, board.ats === 'feed', job) ?? null);
       const cities = citiesIn(job.locations);
       // A few employers enter a date that has not come yet. It says nothing about when the job was posted.
       const postedAt = job.postedAt && job.postedAt <= checkedAt ? job.postedAt : null;
@@ -106,7 +109,8 @@ export function pickListings(
           postedAt,
           url: job.applyUrl,
           source: board.ats,
-          details: read,
+          details: read ?? borrowed,
+          ...(borrowed && { borrowed: true }),
         },
       });
     }
@@ -114,9 +118,14 @@ export function pickListings(
   return [...picked.values()];
 }
 
-export const toSiteData = (boards: BoardResult[], checkedAt: string, details: SavedDetails): SiteData => ({
+export const toSiteData = (
+  boards: BoardResult[],
+  checkedAt: string,
+  details: SavedDetails,
+  explain?: ReturnType<typeof explainer>,
+): SiteData => ({
   checkedAt,
-  listings: pickListings(boards, checkedAt, details).map(({ listing }) => listing),
+  listings: pickListings(boards, checkedAt, details, explain).map(({ listing }) => listing),
 });
 
 /** How much smaller the site may get in one run before it is held back. Sites rarely lose this many roles in a day. */
