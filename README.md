@@ -19,7 +19,8 @@ No accounts or keys are needed for that.
 Role pages also show a summary, skills, pay and eligibility once an AI model has read the posting.
 The fast free way is Google's free models: get a key at [Google AI Studio](https://aistudio.google.com/apikey)
 and put it in `.env` as `GEMINI_API_KEY`. Google may use the text sent to it, which here is only published postings.
-Without a key, a model on your own computer does it: install [Ollama](https://ollama.com) and run
+As a backup for when Google cannot answer, add a free key from [Groq](https://console.groq.com/keys) as `GROQ_API_KEY`;
+it manages roughly 150 postings a day. Without either key, a model on your own computer does it: install [Ollama](https://ollama.com) and run
 `ollama pull qwen3:8b` (5 GB) once. Either way, try a few first with `npm run enrich -- --limit 5`.
 
 | Command | What it does |
@@ -64,6 +65,7 @@ Setup, once:
   `JOB_FEED_URL`, the address of the job file that lists Juspay and the Workday employers; without it, their roles are taken
   down after 3 days.
 - **Secret for summaries**: `GEMINI_API_KEY`, a free key from [Google AI Studio](https://aistudio.google.com/apikey).
+  Optional backup: `GROQ_API_KEY`, a free key from [Groq](https://console.groq.com/keys).
 - **Variable** (same page, Variables), optional: `CRAWLER_USER_AGENT`, how the crawler names itself, with a contact
   address. Without it, the crawler points to this repository.
 - **Readings copy**: every run adds the readings in `details.json`, attached to a release named `readings`, to its own.

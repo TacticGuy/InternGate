@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 340
     env:
       # Google's free models read a posting in seconds. Without its key, a model on this slow computer does it.
-      READER: ${{ secrets.GEMINI_API_KEY != '' && 'google' || 'local' }}
+      READER: ${{ (secrets.GEMINI_API_KEY != '' || secrets.GROQ_API_KEY != '') && 'google' || 'local' }}
     steps:
       - run: echo "STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
@@ -114,6 +114,8 @@ jobs:
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # The backup for when Google cannot answer.
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           # The Ollama service the installer started, for the local reader. There is no graphics card: a posting takes 7 to 11 minutes.
           OLLAMA_URL: http://127.0.0.1:11434
           OLLAMA_WAIT_SECONDS: 1500

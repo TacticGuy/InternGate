@@ -31,7 +31,7 @@ const { values: options } = parseArgs({
     limit: { type: 'string' },
     minutes: { type: 'string' },
     'dry-run': { type: 'boolean' },
-    with: { type: 'string', default: process.env.GEMINI_API_KEY ? 'google' : 'local' },
+    with: { type: 'string', default: process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY ? 'google' : 'local' },
   },
 });
 const limit = options.limit === undefined ? Infinity : Number(options.limit);

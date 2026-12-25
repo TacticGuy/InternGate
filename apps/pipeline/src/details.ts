@@ -2,8 +2,10 @@ import { createHash } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { jobDetails, keepProven, type JobDetails, type RawJob } from '@interngate/core';
-import { CannotRead, NothingToRead } from './cannot-read.ts';
+import { Busy, CannotRead, NothingToRead, UsedUp } from './cannot-read.ts';
+import { warn } from './alarm.ts';
 import { askGoogle } from './google.ts';
+import { askGroq } from './groq.ts';
 
 export { CannotRead };
 
@@ -159,14 +161,38 @@ const local: Reader = {
   },
 };
 
-/** Free models on Google's computers. google.ts picks one for each posting. */
+let warned = false;
+
+/** Asks Google, and Groq only when Google cannot answer now. A posting Google answered badly is not sent on. */
+async function askFree(text: string) {
+  try {
+    return await askGoogle(SYSTEM_WITH_SHAPE, text);
+  } catch (error) {
+    if (!(error instanceof Busy || error instanceof CannotRead) || !process.env.GROQ_API_KEY) throw error;
+    // Without this, a Google key that has stopped working would go unnoticed.
+    if (error instanceof CannotRead && !(error instanceof UsedUp) && !warned) {
+      warned = true;
+      warn(`Google cannot be used, so Groq is reading instead. ${error.message}`);
+    }
+    try {
+      return await askGroq(SYSTEM_WITH_SHAPE, text);
+    } catch (second) {
+      if (second instanceof NothingToRead) throw second;
+      if (second instanceof CannotRead && !(second instanceof UsedUp)) console.error(second.message);
+      // Google's reason decides what happens next: it is the main service.
+      throw error;
+    }
+  }
+}
+
+/** Free models on other companies' computers: Google's, with Groq's as the backup. */
 const google: Reader = {
   // One name for all of them, so a posting read by one is not read again by another.
   model: 'google-free',
   // Several are waited for at once. google.ts keeps the requests within the limits.
   atOnce: 12,
   price: null,
-  ask: (text) => askGoogle(SYSTEM_WITH_SHAPE, text),
+  ask: askFree,
 };
 
 export const readers = { claude, google, local };
