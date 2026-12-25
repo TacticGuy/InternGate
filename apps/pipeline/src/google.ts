@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { Busy, CannotRead, UsedUp } from './cannot-read.ts';
+import { Busy, CannotRead, NothingToRead, UsedUp } from './cannot-read.ts';
 
 // Google lets some models be used free of charge, each with its own limit per minute and per day.
 // Google may use what is sent to them, which is acceptable here: these are postings that employers have published.
@@ -30,6 +30,8 @@ let groups = newModels();
 export const resetModels = () => void (groups = newModels());
 
 const TRIES = 7;
+/** How many broken or unfinished answers to accept before giving up on a posting. */
+const BAD_ANSWERS = 3;
 const WAIT_SECONDS = 120;
 
 /** Waits for the first free turn among the best models left. */
@@ -49,11 +51,40 @@ interface Refusal {
   details?: { retryDelay?: string; violations?: { quotaId?: string }[] }[];
 }
 
-/** The model may put its JSON in a code block or a sentence. */
-export function jsonIn(text: string): unknown {
-  const found = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
-  if (!found) throw new Error('the answer has no JSON');
-  return JSON.parse(found);
+/** Where the object that opens at `start` closes, ignoring braces inside its strings. -1 when it never does. */
+function closing(text: string, start: number): number {
+  let depth = 0;
+  let quoted = false;
+  for (let i = start; i < text.length; i++) {
+    if (quoted) {
+      if (text[i] === '\\') i++;
+      else if (text[i] === '"') quoted = false;
+    } else if (text[i] === '"') quoted = true;
+    else if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * The answer in what the model wrote. It may sit in a code block or a sentence, or after a draft or a copy of the
+ * schema, so this takes the last whole object that has a summary.
+ */
+export function answerIn(text: string): Record<string, unknown> {
+  let answer: Record<string, unknown> | undefined;
+  for (let start = text.indexOf('{'); start >= 0; ) {
+    const end = closing(text, start);
+    let found;
+    try {
+      if (end > 0) found = JSON.parse(text.slice(start, end + 1));
+    } catch {
+      // Not JSON. The answer may still start further on.
+    }
+    if (found && 'summary' in found) answer = found;
+    start = text.indexOf('{', found ? end : start + 1);
+  }
+  if (!answer) throw new Error(`the answer is not usable: ${JSON.stringify(text.slice(0, 160))}`);
+  return answer;
 }
 
 /** Needs GEMINI_API_KEY, which is free from https://aistudio.google.com/apikey. */
@@ -61,6 +92,7 @@ export async function askGoogle(system: string, text: string) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new CannotRead('GEMINI_API_KEY is not set. Get a free one at https://aistudio.google.com/apikey');
   let problem = new Error();
+  let badAnswers = 0;
   for (let tried = 0; tried < TRIES; tried++) {
     const chosen = await takeTurn();
     let response: Response;
@@ -85,11 +117,21 @@ export async function askGoogle(system: string, text: string) {
 
     if (response.ok) {
       const [candidate] = body.candidates ?? [];
-      if (candidate?.finishReason !== 'STOP') throw new Error(`no full answer (${candidate?.finishReason ?? 'blocked'})`);
-      const parts: { text?: string; thought?: boolean }[] = candidate.content?.parts ?? [];
+      const parts: { text?: string; thought?: boolean }[] = candidate?.content?.parts ?? [];
       const answer = parts.filter((part) => !part.thought).map((part) => part.text ?? '').join('');
       const { promptTokenCount = 0, candidatesTokenCount = 0, thoughtsTokenCount = 0 } = body.usageMetadata ?? {};
-      return { answer: jsonIn(answer), tokens: { input: promptTokenCount, output: candidatesTokenCount + thoughtsTokenCount } };
+      try {
+        if (candidate?.finishReason !== 'STOP') throw new Error(`no full answer (${candidate?.finishReason ?? 'blocked'})`);
+        const found = answerIn(answer);
+        if (found.summary === null || found.summary === '') throw new NothingToRead('the posting does not describe the job');
+        return { answer: found, tokens: { input: promptTokenCount, output: candidatesTokenCount + thoughtsTokenCount } };
+      } catch (error) {
+        if (error instanceof NothingToRead) throw error;
+        // Models slip up now and then. The next try may go to another one.
+        problem = new Error(`${chosen.name}: ${(error as Error).message}`);
+        if (++badAnswers >= BAD_ANSWERS) throw problem;
+        continue;
+      }
     }
 
     const { message, details = [] }: Refusal = body.error ?? {};

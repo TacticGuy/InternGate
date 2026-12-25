@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { Busy, CannotRead, UsedUp } from './cannot-read.ts';
-import { askGoogle, jsonIn, resetModels } from './google.ts';
+import { Busy, CannotRead, NothingToRead, UsedUp } from './cannot-read.ts';
+import { answerIn, askGoogle, resetModels } from './google.ts';
 
 const reply = (body: object, status = 200) => new Response(JSON.stringify(body), { status });
 const answer = (text: string, finishReason = 'STOP') =>
@@ -23,9 +23,16 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-test('finds the JSON in an answer', () => {
-  expect(jsonIn('```json\n{"a":{"b":1}}\n```')).toEqual({ a: { b: 1 } });
-  expect(() => jsonIn('Sorry.')).toThrow('no JSON');
+test('finds the answer among whatever else the model writes', () => {
+  const wanted = { summary: 'Uses {braces} and "quotes"', pay: { value: 1 } };
+  const json = JSON.stringify(wanted);
+  expect(answerIn(json)).toEqual(wanted);
+  expect(answerIn('```json\n' + json + '\n```')).toEqual(wanted);
+  expect(answerIn(`{"$defs":{},"properties":{"a":{}}}\n${json}`)).toEqual(wanted);
+  expect(answerIn(`{"summary":"draft"}\nBetter:\n${json} Done.`)).toEqual(wanted);
+  expect(answerIn(`The set {a, b}: ${json}`)).toEqual(wanted);
+  expect(() => answerIn('{"summary":"x"')).toThrow('not usable');
+  expect(() => answerIn('Sorry.')).toThrow('Sorry');
 });
 
 test('returns the answer without the thinking, and keeps the key out of the address', async () => {
@@ -39,8 +46,8 @@ test('returns the answer without the thinking, and keeps the key out of the addr
 const asked = () => fetched.mock.calls.map(([url]) => /models\/(.+):/.exec(String(url))![1]);
 
 test('goes to another model when one is busy', async () => {
-  fetched.mockResolvedValueOnce(reply({ error: { message: 'high demand' } }, 503)).mockResolvedValueOnce(answer('{}'));
-  expect((await askGoogle('system', 'text')).answer).toEqual({});
+  fetched.mockResolvedValueOnce(reply({ error: { message: 'high demand' } }, 503)).mockResolvedValueOnce(answer('{"summary":"x"}'));
+  expect((await askGoogle('system', 'text')).answer).toEqual({ summary: 'x' });
   expect(asked()).toEqual(['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
 });
 
@@ -68,8 +75,23 @@ test('ends the run when the key is wrong or missing', async () => {
   expect(fetched).toHaveBeenCalledTimes(1);
 });
 
-test('does not repeat an answer that was cut short', async () => {
-  fetched.mockResolvedValueOnce(answer('{"summary":', 'MAX_TOKENS'));
+test('asks again after a broken answer, and gives up after three', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const broken = async () => {
+    vi.advanceTimersByTime(60_000);
+    return answer('{"summary":', 'MAX_TOKENS');
+  };
+  fetched.mockImplementationOnce(broken).mockImplementationOnce(broken).mockResolvedValueOnce(answer('{"summary":"x"}'));
+  expect((await askGoogle('system', 'text')).answer).toEqual({ summary: 'x' });
+  resetModels();
+  fetched.mockReset();
+  fetched.mockImplementation(broken);
   await expect(askGoogle('system', 'text')).rejects.toThrow('MAX_TOKENS');
-  expect(fetched).toHaveBeenCalledTimes(1);
+  expect(fetched).toHaveBeenCalledTimes(3);
+  vi.useRealTimers();
+});
+
+test('says when the posting does not describe the job', async () => {
+  fetched.mockResolvedValueOnce(answer('{"summary":null}'));
+  await expect(askGoogle('system', 'text')).rejects.toThrow(NothingToRead);
 });

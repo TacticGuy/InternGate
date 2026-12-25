@@ -6,3 +6,6 @@ export class UsedUp extends CannotRead {}
 
 /** The service was too busy to answer. It says nothing about the posting. */
 export class Busy extends Error {}
+
+/** The posting does not say what the job is, as when an employer has only filled in the headings. */
+export class NothingToRead extends Error {}

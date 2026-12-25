@@ -10,7 +10,7 @@
 import { stat } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { tooManyFailed, warn } from './alarm.ts';
-import { Busy, CannotRead, UsedUp } from './cannot-read.ts';
+import { Busy, CannotRead, NothingToRead, UsedUp } from './cannot-read.ts';
 import { detailsKey, readers, readPosting, savedReading } from './details.ts';
 import { startOllama } from './ollama.ts';
 import {
@@ -52,7 +52,7 @@ const urgency = ({ listing }: (typeof unread)[number]) => (listing.type === 'int
 const queue = options['dry-run'] ? [] : unread.toSorted((a, b) => urgency(a) - urgency(b)).slice(0, limit);
 console.log(`${unread.length} postings not read yet. Reading ${queue.length} with ${reader.model}.`);
 if (waiting.length > unread.length)
-  console.log(`Skipping ${waiting.length - unread.length} that failed on ${GIVE_UP_AFTER} runs, until their posting changes.`);
+  console.log(`Skipping ${waiting.length - unread.length} that say nothing or failed on ${GIVE_UP_AFTER} runs, until their posting changes.`);
 
 if (!options['dry-run']) {
   const total = queue.length;
@@ -61,6 +61,7 @@ if (!options['dry-run']) {
   let read = 0;
   let failed = 0;
   let busy = 0;
+  let empty = 0;
   let stopped: Error | undefined;
   const outOfTime = () => Date.now() - started > timeLimit * 60_000;
 
@@ -100,6 +101,12 @@ if (!options['dry-run']) {
         else if (error instanceof Busy) {
           busy++;
           if (++failedInARow >= TOO_MANY_FAILURES) stopped ??= new UsedUp(`The model is too busy. ${error.message}`);
+        } else if (error instanceof NothingToRead) {
+          empty++;
+          // Skipped from now on, until the employer changes the posting.
+          failures[key] = GIVE_UP_AFTER;
+          await save();
+          console.log(`Nothing to read: ${listing.company}, ${listing.title}`);
         } else {
           failed++;
           failures[key] = (failures[key] ?? 0) + 1;
@@ -128,6 +135,7 @@ if (!options['dry-run']) {
   const cost = reader.price && (used.input * reader.price.input + used.output * reader.price.output) / 1_000_000;
   console.log(`Read ${read}, failed ${failed}, in ${minutes} minutes. ${cost === null ? 'Free.' : `Cost: at most $${cost.toFixed(3)}.`}`);
   if (queue.length) console.log(`${queue.length} postings wait for the next run.`);
+  if (empty) console.log(`${empty} do not describe the job. They are skipped until their posting changes.`);
   if (busy) console.log(`The model was too busy for ${busy}. They wait for the next run too.`);
   if (stopped) console.error(`Stopped early: ${stopped.message}\nPostings already read are saved. Run this again to continue.`);
   if (failed) warn(`${failed} of ${read + failed} postings could not be read. They are tried again on the next run.`);

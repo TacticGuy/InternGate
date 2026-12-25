@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { jobDetails, keepProven, type JobDetails, type RawJob } from '@interngate/core';
-import { CannotRead } from './cannot-read.ts';
+import { CannotRead, NothingToRead } from './cannot-read.ts';
 import { askGoogle } from './google.ts';
 
 export { CannotRead };
@@ -205,7 +205,11 @@ export function addReadings(own: SavedDetails, other: Record<string, unknown>) {
   return { details, added, invalid };
 }
 
+/** Shorter descriptions are placeholders, such as a heading with nothing under it. */
+const LEAST_TEXT = 40;
+
 export async function readPosting(reader: Reader, job: RawJob) {
+  if (job.description.trim().length < LEAST_TEXT) throw new NothingToRead('the posting has almost no text');
   const { answer, tokens } = await reader.ask(`<posting>\n${posting(job)}\n</posting>`);
   return { details: keepProven(jobDetails.parse(answer), posting(job)), tokens };
 }
