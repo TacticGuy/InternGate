@@ -31,7 +31,7 @@ const split = ({ internships, fulltime }: (typeof companies)[number]) =>
 ---
 <Base
   title="Companies hiring engineering interns and freshers in India | InternGate"
-  description={`Browse the ${companies.length} employers InternGate checks every night for engineering internships and entry-level jobs in India.`}
+  description={`Browse the ${companies.length} employers InternGate checks several times a day for engineering internships and entry-level jobs in India.`}
   current="companies"
 >
   <section class="lede">
@@ -39,7 +39,7 @@ const split = ({ internships, fulltime }: (typeof companies)[number]) =>
       <h1>Browse companies</h1>
       <p>
         <strong>{number.format(listings.length)} open roles</strong>{' at '}<strong>{hiring} companies</strong>{' in India'}{
-          companies.length > hiring && `, and ${companies.length - hiring} more employers we check every night`
+          companies.length > hiring && `, and ${companies.length - hiring} more employers we check several times a day`
         }.
       </p>
     </div>

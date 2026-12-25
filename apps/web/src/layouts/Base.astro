@@ -92,7 +92,7 @@ const nav = [
       setUpNav();
       setUpGlass();
 
-      // Pages are built once a night, so ages are brought up to date in the reader's browser.
+      // Pages are built a few times a day, so ages are brought up to date in the reader's browser.
       const now = Date.now();
       for (const time of document.querySelectorAll<HTMLTimeElement>('time[data-ago]')) {
         const text = age(time.dateTime, now);
