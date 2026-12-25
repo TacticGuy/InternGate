@@ -135,6 +135,15 @@ describe('normalise', () => {
     expect(await normalise(await glyph(48, '#1d4ed8'))).toBeNull();
   });
 
+  it('takes a long, thin name only when it was picked by hand, and keeps it when read again', async () => {
+    const letters = Array.from({ length: 24 }, (_, i) => `<rect x="${i * 50}" width="${i % 2 ? 20 : 34}" height="90"/>`).join('');
+    const thin = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="90" fill="#cc0000">${letters}</svg>`);
+    expect(await normalise(thin)).toBeNull();
+    const logo = await normalise(thin, true);
+    expect(logo).not.toBeNull();
+    expect(await normalise(logo!.png, true)).not.toBeNull();
+  });
+
   it('refuses a small icon that was enlarged, whatever size it claims', async () => {
     const small = await sharp(await letters(32)).png().toBuffer();
     expect(await normalise(await sharp(small).resize(192, 192, { kernel: 'cubic' }).png().toBuffer())).toBeNull();

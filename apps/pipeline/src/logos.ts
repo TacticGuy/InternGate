@@ -263,16 +263,17 @@ export interface Logo {
  * Turns an image into a square PNG of SIZE px, or returns null when it is too small to look sharp or shows no logo.
  * The whole image is always kept: a wide name is fitted into the square, on its own background colour. One with a
  * transparent background is set on a plate, white unless the logo itself is mostly white,
- * so every logo reads on both the dark and the light theme.
+ * so every logo reads on both the dark and the light theme. `picked` lets a long, thin name through, for a logo that
+ * someone has looked at and chosen by hand.
  */
-export async function normalise(bytes: Uint8Array): Promise<Logo | null> {
-  const logo = await toSquare(bytes).catch(() => null);
+export async function normalise(bytes: Uint8Array, picked = false): Promise<Logo | null> {
+  const logo = await toSquare(bytes, picked).catch(() => null);
   return logo && !(await isStock(logo.png)) ? logo : null;
 }
 
 const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
 
-async function toSquare(bytes: Uint8Array): Promise<Logo | null> {
+async function toSquare(bytes: Uint8Array, picked: boolean): Promise<Logo | null> {
   const ico = fromIco(bytes);
   let image: Buffer | Uint8Array = ico?.raw ? await sharp(ico.data, { raw: ico.raw }).png().toBuffer() : (ico?.data ?? bytes);
   let meta: Metadata;
@@ -296,7 +297,7 @@ async function toSquare(bytes: Uint8Array): Promise<Logo | null> {
   const trimmed = await sharp(full).trim({ background: isOpaque ? corner : CLEAR, threshold: 12 }).png().toBuffer({ resolveWithObject: true });
   const { width, height } = trimmed.info;
   const wide = Math.max(width, height);
-  if (wide / Math.min(width, height) > 9) return null; // A rule or a banner, or a name too long to read this small.
+  if (!picked && wide / Math.min(width, height) > 9) return null; // A rule or a banner, or a name too long to read this small.
 
   let detail = vector ? SIZE : Math.max(info.width, info.height);
   if (!vector) {
@@ -444,7 +445,7 @@ type Found = Logo & { source: string };
 async function fetchLogo({ name, website, logo: picked }: Employer): Promise<Found | { problem: string }> {
   const read = async (url: string): Promise<Found | null> => {
     const bytes = await getBytes(url, 'image/*').catch(() => null);
-    const logo = bytes && (await normalise(bytes));
+    const logo = bytes && (await normalise(bytes, url === picked));
     return logo && { ...logo, source: url };
   };
   if (picked) return (await read(picked)) ?? { problem: `the logo picked by hand could not be used: ${picked}` };
@@ -534,7 +535,7 @@ async function main() {
         console.log(`  ${employer.name}: ${result.width}px from ${result.source}`);
       } else {
         // A logo that worked before is kept until a new one is found, unless today's rules would refuse it.
-        const kept = state[employer.name]?.source ? await readFile(file).then(normalise, () => null) : null;
+        const kept = state[employer.name]?.source ? await readFile(file).then((png) => normalise(png, typeof employer.logo === 'string'), () => null) : null;
         if (!kept) await rm(file, { force: true });
         const { source, width } = kept ? state[employer.name]! : {};
         state[employer.name] = { website, checkedAt, ...(source && { source, width }), problem: result.problem, rules: RULES };
