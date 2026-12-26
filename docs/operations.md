@@ -46,8 +46,8 @@ It is open to search engines. `/sitemap.xml` lists its pages, and `https://inter
 minutes past the odd hours, India time.
 
 A small Cloudflare Worker, [`apps/timer`](../apps/timer/src/index.ts), starts it, because GitHub's own timer runs hours late or not at
-all. GitHub's timer is still set, as a backup: it does nothing when an update ran in the last two hours. To set up the
-Cloudflare one, or when its GitHub token has expired:
+all. Nothing else does: if the timer stops, so do the updates, until you run one by hand. To set up the timer, or when
+its GitHub token has expired:
 
 1. On GitHub, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository
    only, with **Actions: Read and write**.
@@ -83,7 +83,6 @@ To read many postings without Google, use a computer with a graphics card: run `
 the `readings` release on GitHub, choose Edit, remove the old `details.json`, attach the new one from
 `apps/pipeline/out/`, and choose Update release. The next run uses it.
 
-GitHub pauses scheduled runs in a public repository after 60 days without a commit. Re-enable it from the Actions tab.
 Run it by hand from Actions > Update jobs > Run workflow.
 
 ## Rules the code enforces

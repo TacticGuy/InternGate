@@ -3,10 +3,8 @@
 name: Update jobs
 
 on:
-  schedule:
-    # Only a backup. The timer in apps/timer starts this workflow every two hours, because GitHub starts scheduled
-    # runs hours late or not at all. One that comes while the timer works is skipped, below.
-    - cron: '23 */2 * * *'
+  # No schedule here: the timer in apps/timer starts this workflow every two hours, because GitHub starts scheduled
+  # runs hours late or not at all.
   workflow_dispatch:
     inputs:
       minutes:
@@ -15,7 +13,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   # A run that is due while another is going waits for it.
@@ -30,32 +27,7 @@ env:
   CRAWLER_USER_AGENT: ${{ vars.CRAWLER_USER_AGENT || 'InternGate (+https://github.com/TacticGuy/InternGate)' }}
 
 jobs:
-  due:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      run: ${{ steps.due.outputs.run }}
-    steps:
-      # Anything but GitHub's own timer always runs. So does that one when the check itself fails.
-      - id: due
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          recent=0
-          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
-            since=$(date -u -d '110 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
-            recent=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?event=workflow_dispatch&branch=main&created=%3E%3D$since" \
-              --jq '[.workflow_runs[] | select(.conclusion == null or .conclusion == "success")] | length') || recent=0
-          fi
-          if [[ "$recent" =~ ^[1-9] ]]; then
-            echo "::notice::Skipped: another update ran in the last two hours."
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
   update:
-    needs: due
-    if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-latest
     # GitHub stops any job at 6 hours. This leaves room to save what was read.
     timeout-minutes: 340
