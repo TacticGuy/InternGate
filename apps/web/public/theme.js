@@ -39,6 +39,11 @@
 
   const LENGTH = 520;
 
+  // Quick clicks on the button count as double clicks, which would select the text beside it.
+  document.addEventListener('mousedown', (event) => {
+    if (event.detail > 1 && event.target instanceof Element && event.target.closest('[data-theme-toggle]')) event.preventDefault();
+  });
+
   document.addEventListener('click', (event) => {
     const button = event.target instanceof Element && event.target.closest('[data-theme-toggle]');
     if (!button || root.dataset.themeSwitching) return;
@@ -83,12 +88,15 @@
       return;
     }
     transition.ready
-      .then(() =>
+      .then(() => {
         root.animate(
           { clipPath: [from, to] },
-          { duration: LENGTH, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards', pseudoElement: '::view-transition-new(root)' },
-        ),
-      )
+          { duration: LENGTH, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' },
+        );
+        // Keeps the new view whole once the circle has grown. Not `fill: 'forwards'`, which crashes Chrome when
+        // text is selected on the page, as double clicking the button does.
+        root.style.setProperty('--theme-clip-from', to);
+      })
       .catch(() => {});
     transition.finished.finally(done).catch(() => {});
   });
