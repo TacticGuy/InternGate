@@ -1,8 +1,13 @@
 <div align="center">
 
-<a href="https://interngate.in"><img src="apps/web/public/favicon.svg" alt="InternGate logo" width="88" height="88"></a>
-
-# InternGate
+<h1>
+  <a href="https://interngate.in">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+      <img src="docs/logo-light.svg" alt="InternGate" width="320">
+    </picture>
+  </a>
+</h1>
 
 **Engineering internships and entry-level jobs in India, all in one place.**
 
@@ -11,18 +16,19 @@
 
 [Website](https://interngate.in) · [Companies](https://interngate.in/companies/) · [Running guide](docs/operations.md) · [Contact](mailto:supportinterngate@gmail.com)
 
-<img src="docs/home.png" alt="The InternGate home page, with search, filters and a list of open roles" width="900">
+<img src="docs/home.png" alt="The InternGate home page, with search, filters, a list of open roles and one role's details" width="900">
 
 </div>
 
 ## About
 
 InternGate gathers engineering roles for students and recent graduates, so they don't have to check hundreds of careers
-pages. It lists over 2,000 roles from more than 500 employers, and every role links to the employer's own posting.
+pages. It lists over 2,500 roles from more than 700 employers, and every role links to the employer's site or its
+LinkedIn posting.
 
 - **Made for early careers.** Internships, and full-time roles that ask for less than three years of experience.
 - **Easy to narrow down.** Search, and filter by company, city, experience, work mode and field.
-- **Kept fresh.** Listings are collected again several times a day, and closed roles drop off.
+- **Kept fresh.** Listings are collected again every two hours, and closed roles drop off.
 - **Summaries with evidence.** AI sums up each posting. Pay, eligibility and deadlines appear only with a matching quote
   from the posting.
 - **Free and private.** No account, no advertising and no cookies.
@@ -38,7 +44,7 @@ flowchart LR
     E --> F[interngate.in]
 ```
 
-A scheduled GitHub Actions workflow runs every step. The final check stops a faulty update from being published.
+A GitHub Actions workflow runs every step, started every two hours by a small Cloudflare timer. The final check stops a faulty update from being published.
 
 ## Built with
 
@@ -71,6 +77,7 @@ Before sending a change, run `npm run verify`, which runs the type checks, tests
 |---|---|
 | [`apps/web`](apps/web) | The website |
 | [`apps/pipeline`](apps/pipeline) | Collects, filters and summarises jobs |
+| [`apps/timer`](apps/timer) | Starts the job update every two hours |
 | [`packages/core`](packages/core) | Job format and URL rules shared by both |
 | [`supabase`](supabase) | Database schema and its tests, not used by the site yet |
 | [`docs`](docs) | Running guide |

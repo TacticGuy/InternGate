@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 10 320 72" role="img" aria-label="InternGate">
+  <path fill="none" stroke="#0a0c11" stroke-width="7.6" stroke-linecap="round" stroke-linejoin="round" d="M6 32V60M21 32V60M21 44A12 12 0 0 1 45 44V60M60 21V52A8 8 0 0 0 68 60M53 32H69M79 46H107A14 14 0 1 0 102.9 55.9M121 32V60M121 44A12 12 0 0 1 132 32.2M145 32V60M145 44A12 12 0 0 1 169 44V60M210 46A14 14 0 1 0 182 46A14 14 0 1 0 210 46M210 32V62A14 14 0 0 1 185 70.4M251 46A14 14 0 1 0 223 46A14 14 0 1 0 251 46M251 32V60M267 21V52A8 8 0 0 0 275 60M260 32H276M286 46H314A14 14 0 1 0 309.9 55.9"/>
+  <circle cx="6" cy="18.5" r="5.4" fill="#1d4ed8"/>
+</svg>
