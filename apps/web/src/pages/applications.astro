@@ -1,0 +1,116 @@
+---
+import Base from '../layouts/Base.astro';
+import { GROUPS, STAGES, stages, type Group } from '../lib/applications.ts';
+
+// Everything on this page is drawn from the reader's own browser (scripts/applications.ts). Without scripts, or with
+// nothing kept yet, it explains what it is for.
+const groups = Object.keys(GROUPS) as Group[];
+---
+<Base
+  title="My applications | InternGate"
+  description="Keep track of the engineering internships and jobs you save and apply to, with stages, deadlines and notes. Kept in your browser, with no account."
+  current="applications"
+>
+  <section class="lede ap-lede">
+    <div class="lede-text">
+      <h1>My applications</h1>
+      <p>Where each application has got to, and what comes next. Kept in this browser only, with no account.</p>
+    </div>
+    <button class="go big ap-add" type="button" id="ap-add" aria-expanded="false" aria-controls="ap-form">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Add an application
+    </button>
+  </section>
+
+  <form class="ap-form" id="ap-form" hidden novalidate>
+    <label><span>Company</span><input name="company" maxlength="120" autocomplete="off" /></label>
+    <label><span>Role</span><input name="title" maxlength="200" autocomplete="off" /></label>
+    <label class="is-wide"><span>Link to the posting (optional)</span><input name="url" type="url" inputmode="url" placeholder="https://" autocomplete="off" /></label>
+    <label><span>Stage</span><select name="stage">{stages.map((stage) => <option value={stage} selected={stage === 'applied'}>{STAGES[stage].label}</option>)}</select></label>
+    <label><span>Date applied (optional)</span><input name="appliedOn" type="date" /></label>
+    <label class="is-wide"><span>Notes (optional)</span><textarea name="note" rows="2" maxlength="4000"></textarea></label>
+    <p class="ap-error" role="alert"></p>
+    <div class="ap-form-acts">
+      <button class="go" type="submit">Add</button>
+      <button class="alt" type="button" id="ap-cancel">Cancel</button>
+    </div>
+  </form>
+
+  <p class="ap-said" id="ap-said" role="status" hidden><span></span><button class="link" type="button" hidden>Undo</button></p>
+
+  <section class="ap-sec" id="ap-ask" hidden>
+    <h2>Did you apply?</h2>
+    <ul class="ap-asks"></ul>
+  </section>
+
+  <section class="ap-sec" id="ap-due" hidden>
+    <h2>Coming up</h2>
+    <ul class="ap-dues"></ul>
+  </section>
+
+  <section id="ap-all" hidden>
+    <div class="ap-bar" id="ap-bar" aria-hidden="true">{groups.map((group) => <i data-group={group}></i>)}</div>
+    <div class="ap-tools">
+      <div class="ap-chips" role="group" aria-label="Show">
+        <button type="button" data-group="" aria-pressed="true"><b></b>All</button>
+        {groups.map((group) => <button type="button" data-group={group} aria-pressed="false"><b></b>{GROUPS[group]}</button>)}
+      </div>
+      <label class="find">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <span class="sr-only">Search your applications</span>
+        <input type="search" id="ap-q" placeholder="Company, role or note" autocomplete="off" />
+      </label>
+      <label class="ap-pick">
+        <span class="sr-only">Sort</span>
+        <select id="ap-sort">
+          <option value="soonest">Due soonest</option>
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="company">Company A to Z</option>
+        </select>
+      </label>
+      <fieldset class="seg" id="ap-view" data-seg>
+        <legend class="sr-only">View</legend>
+        <label><input type="radio" name="view" value="list" checked /><span>List</span></label>
+        <label><input type="radio" name="view" value="board" /><span>Board</span></label>
+      </fieldset>
+    </div>
+    <div id="ap-list"></div>
+    <div id="ap-board" class="ap-board" hidden></div>
+    <p class="ap-none" id="ap-none" hidden>Nothing matches.</p>
+  </section>
+
+  <section class="ap-empty" id="ap-empty">
+    <div>
+      <h2>Nothing here yet</h2>
+      <p>
+        Press the bookmark on any role to save it, or <b>Apply</b>, and it shows up here. Applied somewhere else? Add it
+        with the button above.
+      </p>
+      <a class="go" href="/">Browse roles</a>
+    </div>
+    <ol class="ap-stages" aria-label="The stages of an application">
+      {stages.map((stage) => <li data-group={STAGES[stage].group}><b>{STAGES[stage].label}</b><span>{STAGES[stage].about}</span></li>)}
+    </ol>
+  </section>
+
+  <section class="ap-keep">
+    <h2>Where this is kept</h2>
+    <p>
+      In this browser, on this device. Nothing is sent to us, so it will not show up on your other devices, and clearing
+      your browsing data deletes it. A backup file lets you move it or keep it safe. Restoring one adds to what is here
+      and keeps the newer copy of anything in both.
+    </p>
+    <div class="ap-keep-acts">
+      <button class="alt" type="button" id="ap-backup">Download backup</button>
+      <button class="alt" type="button" id="ap-restore">Restore a backup</button>
+      <button class="link ap-wipe" type="button" id="ap-wipe" hidden>Delete everything</button>
+      <input type="file" id="ap-file" accept="application/json,.json" hidden />
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { setUpApplications } from '../scripts/applications.ts';
+
+  setUpApplications();
+</script>

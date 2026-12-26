@@ -8,7 +8,7 @@ export const CONTACT_EMAIL = 'supportinterngate@gmail.com';
 export const ANALYTICS_TOKEN: string = 'a42cd16302b24fbe8fce26d7e74c100b';
 
 /** When About, Privacy and Terms last changed in substance. Update it with them. */
-export const POLICIES_UPDATED = '2026-12-25';
+export const POLICIES_UPDATED = '2026-12-26';
 
 /** Tells search engines the site's name and logo, and that it is not another organisation called InternGate. */
 const HOME = 'https://interngate.in/';

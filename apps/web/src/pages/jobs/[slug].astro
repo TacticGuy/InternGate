@@ -112,10 +112,23 @@ const sections = [
     }
 
     <div class="job-acts">
-      <a class="go big" href={job.url} target="_blank" rel="noopener noreferrer">
+      <a class="go big" href={job.url} data-apply target="_blank" rel="noopener noreferrer">
         Apply<span class="sr-only"> on {applySite(job.url)} (opens in a new tab)</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </a>
+      <button
+        class="alt big save"
+        type="button"
+        data-save
+        data-role
+        data-slug={job.slug}
+        data-company={job.company}
+        data-title={job.title}
+        data-url={job.url}
+        data-deadline={read?.deadline?.value}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-3.7-5 3.7z" /></svg><span>Save</span>
+      </button>
       {others > 0 && <a class="alt big" href={companyHref}>All roles at {job.company}</a>}
     </div>
 
@@ -181,14 +194,14 @@ const sections = [
         <p>
           {onLinkedIn(job.url) ? `Apply through ${job.company}'s posting on LinkedIn.` : `Apply on ${job.company}'s own site.`} InternGate links to the posting and never asks you for money or documents.
         </p>
-        <a class="go" href={job.url} target="_blank" rel="noopener noreferrer">
+        <a class="go" href={job.url} data-apply target="_blank" rel="noopener noreferrer">
           Open the posting<span class="sr-only"> (opens in a new tab)</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
         </a>
       </div>
     </section>
   </article>
-  <a slot="dock" class="go dock-apply" href={job.url} target="_blank" rel="noopener noreferrer">
+  <a slot="dock" class="go dock-apply" href={job.url} data-apply target="_blank" rel="noopener noreferrer">
     Apply<span class="sr-only"> on {applySite(job.url)} (opens in a new tab)</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
   </a>
