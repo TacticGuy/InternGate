@@ -124,10 +124,13 @@ svg { flex: none; }
   border-bottom: 1px solid color-mix(in oklab, var(--rule) 60%, transparent);
 }
 .bar-in { display: flex; align-items: center; gap: 2rem; height: 100%; }
-.brand { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.03em; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; }
 .mark { width: 30px; height: 30px; }
-.mark rect { fill: var(--cta); }
-.mark path { fill: none; stroke: var(--cta-ink); stroke-width: 3; stroke-linecap: round; }
+.wordmark { width: 107px; height: 24px; }
+.mark path, .wordmark path { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.mark path { stroke-width: 3.2; }
+.wordmark path { stroke-width: 7.6; }
+.mark circle, .wordmark circle { fill: var(--cta); }
 .bar-nav { display: flex; gap: 1.25rem; }
 .bar-nav a { position: relative; padding: 0.35rem 0; color: var(--ink-2); font-size: 0.875rem; font-weight: 500; text-decoration: none; transition: color 0.16s; }
 .bar-nav a:hover, .bar-nav a[aria-current='page'] { color: var(--ink); }
@@ -706,7 +709,7 @@ a.co-cell:focus-visible { outline-offset: -3px; border-radius: var(--r-card); }
 }
 @media (max-width: 24rem) {
   #field label > span { gap: 4px; padding-inline: 6px; }
-  .brand span { display: none; }
+  .wordmark { display: none; }
 }
 
 /* ---- Opening ---------------------------------------------------------- */

@@ -1,4 +1,6 @@
 ---
+import Mark from '../components/Mark.astro';
+import Wordmark from '../components/Wordmark.astro';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import '../styles/global.css';
@@ -52,10 +54,7 @@ const nav = [
           <div class="intro-blur" />
           <div class="intro-sheet" />
           <div class="wrap bar-in">
-            <svg class="mark" viewBox="0 0 32 32">
-              <rect width="32" height="32" rx="9" />
-              <path d="M9.5 24V14.5a6.5 6.5 0 0 1 13 0V24M16 24V13.5" />
-            </svg>
+            <Mark />
           </div>
         </div>
       )
@@ -64,11 +63,8 @@ const nav = [
     <header class="bar">
       <div class="wrap bar-in">
         <a class="brand" href="/" aria-label="InternGate home">
-          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="9" />
-            <path d="M9.5 24V14.5a6.5 6.5 0 0 1 13 0V24M16 24V13.5" />
-          </svg>
-          <span>InternGate</span>
+          <Mark />
+          <Wordmark />
         </a>
         <nav class="bar-nav" aria-label="Main">
           {nav.map(({ key, href, label }) => <a href={href} data-key={key} aria-current={current === key ? 'page' : undefined}>{label}</a>)}
