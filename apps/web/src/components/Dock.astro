@@ -1,0 +1,59 @@
+---
+/* The phone's bottom bar: the site's main places. On the board it turns into a search bar once the reader scrolls
+   into the list; on a role's page it holds Apply instead (the slot). src/scripts/dock.ts makes it work. */
+interface Props {
+  /** The page's place in the bar. */
+  current?: string | undefined;
+  /** How many roles there are, on the board only. */
+  roles?: number | undefined;
+}
+
+const { current, roles } = Astro.props;
+const places = [
+  { key: 'jobs', href: '/', label: 'Jobs', icon: 'M4 8.5h16v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM9 8.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v2.5M4 13h16M12 12v2' },
+  { key: 'companies', href: '/companies/', label: 'Companies', icon: 'M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20M14 10h3.5a1.5 1.5 0 0 1 1.5 1.5V20M3.5 20h17M8 8h3M8 12h3M8 16h3' },
+  { key: 'about', href: '/about/', label: 'About', icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 11v5M12 8v.01' },
+  { key: 'contact', href: '/contact/', label: 'Contact', icon: 'M5.5 6h13A1.5 1.5 0 0 1 20 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5v-9A1.5 1.5 0 0 1 5.5 6M4.5 7.5 12 13l7.5-5.5' },
+];
+const [jobs] = places;
+const single = Astro.slots.has('default');
+---
+<div class:list={['dock', { 'is-single': single }]} data-dock>
+  {
+    single ? (
+      <>
+        <a class="dock-round" href="/" aria-label="All jobs" data-dock-back>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" /></svg>
+        </a>
+        <slot />
+      </>
+    ) : (
+      <nav class="dock-tabs" aria-label="Main">
+        {places.map(({ key, href, label, icon }) => (
+          <a href={href} aria-current={current === key ? 'page' : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+            <span>{label}</span>
+          </a>
+        ))}
+      </nav>
+    )
+  }
+  {
+    roles !== undefined && (
+      <div class="dock-find">
+        <button class="dock-round" type="button" data-dock-tabs aria-label="Show the menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={jobs!.icon} /></svg>
+        </button>
+        <div class="dock-bar">
+          <button class="dock-search" type="button" data-search-open>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <span data-search-label>Search {roles} roles</span>
+          </button>
+          <button class="dock-filter" type="button" popovertarget="picks" aria-label="Filters">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9" /><circle cx="16" cy="8" r="2.5" /><circle cx="8" cy="16" r="2.5" /></svg>
+          </button>
+        </div>
+      </div>
+    )
+  }
+</div>

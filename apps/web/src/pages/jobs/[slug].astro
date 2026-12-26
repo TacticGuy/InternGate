@@ -188,4 +188,8 @@ const sections = [
       </div>
     </section>
   </article>
+  <a slot="dock" class="go dock-apply" href={job.url} target="_blank" rel="noopener noreferrer">
+    Apply<span class="sr-only"> on {applySite(job.url)} (opens in a new tab)</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+  </a>
 </Base>

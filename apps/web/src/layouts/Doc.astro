@@ -20,7 +20,7 @@ const pages = [
   { href: '/contact/', label: 'Contact' },
 ];
 ---
-<Base title={`${title} | InternGate`} description={description}>
+<Base title={`${title} | InternGate`} description={description} current={title === 'About' ? 'about' : title === 'Contact' ? 'contact' : undefined}>
   <article class="doc">
     <header class="doc-head">
       <nav class="seg doc-tabs" aria-label="About InternGate">

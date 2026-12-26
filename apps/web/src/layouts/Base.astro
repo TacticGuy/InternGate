@@ -1,5 +1,5 @@
 ---
-import Mark from '../components/Mark.astro';
+import Dock from '../components/Dock.astro';
 import Wordmark from '../components/Wordmark.astro';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
@@ -11,8 +11,8 @@ import { siteData } from '../lib/site-data.ts';
 interface Props {
   title: string;
   description: string;
-  /** Marks the page in the top menu. */
-  current?: 'jobs' | 'internship' | 'fulltime' | 'companies';
+  /** Marks the page in the top menu, and on phones in the bottom bar. */
+  current?: 'jobs' | 'internship' | 'fulltime' | 'companies' | 'about' | 'contact' | undefined;
   /** Asks search engines not to list the page. */
   noindex?: boolean;
 }
@@ -30,7 +30,7 @@ const nav = [
 <html lang="en-IN" data-theme="dark">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {
@@ -54,7 +54,7 @@ const nav = [
           <div class="intro-blur" />
           <div class="intro-sheet" />
           <div class="wrap bar-in">
-            <Mark />
+            <Wordmark />
           </div>
         </div>
       )
@@ -63,7 +63,6 @@ const nav = [
     <header class="bar">
       <div class="wrap bar-in">
         <a class="brand" href="/" aria-label="InternGate home">
-          <Mark />
           <Wordmark />
         </a>
         <nav class="bar-nav" aria-label="Main">
@@ -106,12 +105,21 @@ const nav = [
         </nav>
       </div>
     </footer>
+    {
+      Astro.slots.has('dock') ? (
+        <Dock><slot name="dock" /></Dock>
+      ) : (
+        <Dock current={current} roles={Astro.url.pathname === '/' ? siteData?.listings.length : undefined} />
+      )
+    }
     <script>
       import { age } from '../lib/format.ts';
+      import { setUpDock } from '../scripts/dock.ts';
       import { setUpGlass } from '../scripts/glass.ts';
       import { setUpNav } from '../scripts/nav.ts';
 
       setUpNav();
+      setUpDock();
       setUpGlass();
 
       // Pages are built a few times a day, so ages are brought up to date in the reader's browser.

@@ -32,7 +32,7 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     <h1>Engineering internships &amp; entry-level jobs</h1>
     <p>
       <strong>{listings.length} roles</strong>{' at '}{companyOptions.length}{' employers across '}<strong>India</strong>,
-      checked several times a day. You apply on the employer's site or its LinkedIn posting.
+      checked several times a day.<span> You apply on the employer's site or its LinkedIn posting.</span>
     </p>
   </div>
   <LogoCloud companies={busiest} />
@@ -50,15 +50,31 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     <span class="sr-only">Search</span>
     <input type="search" name="q" placeholder="Company, role, skill, city…" autocomplete="off" />
   </label>
-  <Pick name="company" label="Company" searchable options={[any, ...companyOptions]} />
-  <Pick name="city" label="City" searchable options={[any, ...cityOptions]} />
-  <Pick
-    name="exp"
-    label="Experience"
-    options={[any, { value: '0', label: 'Freshers' }, { value: '1', label: 'Up to 1 year' }, { value: 'unstated', label: 'Not stated' }]}
-  />
-  <Pick name="mode" label="Mode" options={[any, { value: 'remote', label: 'Remote', count: remote }]} />
-  <Pick name="sort" label="Sort" options={[{ value: '', label: 'Newest' }, { value: 'company', label: 'Company A to Z' }]} />
+  {/* Phones have room for two round buttons here; they open the search box and the sheet of filters. */}
+  <button class="tool-cancel" type="button" data-search-cancel>Cancel</button>
+  <button class="icon-btn tool-btn" type="button" data-search-open aria-label="Search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+  </button>
+  <button class="icon-btn tool-btn" type="button" popovertarget="picks" aria-label="Filters">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9" /><circle cx="16" cy="8" r="2.5" /><circle cx="8" cy="16" r="2.5" /></svg>
+  </button>
+  {/* On wide screens the filters are part of the row. On phones they are a sheet that slides up. */}
+  <div id="picks" class="picks" popover>
+    <div class="sheet-head">
+      <h2>Filters</h2>
+      <button class="sheet-reset" type="button" data-filters-reset>Reset</button>
+    </div>
+    <Pick name="company" label="Company" searchable options={[any, ...companyOptions]} />
+    <Pick name="city" label="City" searchable options={[any, ...cityOptions]} />
+    <Pick
+      name="exp"
+      label="Experience"
+      options={[any, { value: '0', label: 'Freshers' }, { value: '1', label: 'Up to 1 year' }, { value: 'unstated', label: 'Not stated' }]}
+    />
+    <Pick name="mode" label="Mode" options={[any, { value: 'remote', label: 'Remote', count: remote }]} />
+    <Pick name="sort" label="Sort" options={[{ value: '', label: 'Newest' }, { value: 'company', label: 'Company A to Z' }]} />
+    <button class="go big sheet-show" type="button" data-filters-show>Show {listings.length} roles</button>
+  </div>
 </form>
 
 <div class="board">
@@ -107,6 +123,7 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
 <script>
   import autoAnimate from '@formkit/auto-animate';
   import { setUpPicks, syncPicks } from '../scripts/pick.ts';
+  import type { Rendered } from '../scripts/dock.ts';
   import { holdToSlide } from '../scripts/hold.ts';
   import { digitSwap, glider } from '../scripts/motion.ts';
   import { setUpSegs, syncSegs } from '../scripts/seg.ts';
@@ -275,8 +292,9 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
 
     if (page > 1) params.set('page', String(page));
     history.replaceState(null, '', params.size ? `?${params}` : location.pathname);
-    // The top menu marks Internships or Full-time from the address (src/scripts/nav.ts).
-    document.dispatchEvent(new CustomEvent('board:render'));
+    // The top menu marks Internships or Full-time from the address (src/scripts/nav.ts), and the phone's bottom bar
+    // shows how many roles match (src/scripts/dock.ts).
+    document.dispatchEvent(new CustomEvent<Rendered>('board:render', { detail: { found: found.length } }));
   }
 
   /** Filters live in the address, so a filtered view can be shared or reloaded. */
@@ -460,6 +478,7 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
   });
 
   setUpPicks(form);
+  document.addEventListener('picks:sync', syncPicks);
   setUpSegs();
   restore();
   render();

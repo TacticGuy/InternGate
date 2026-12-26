@@ -124,13 +124,11 @@ svg { flex: none; }
   border-bottom: 1px solid color-mix(in oklab, var(--rule) 60%, transparent);
 }
 .bar-in { display: flex; align-items: center; gap: 2rem; height: 100%; }
-.brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; }
-.mark { width: 30px; height: 30px; }
-.wordmark { width: 107px; height: 24px; }
-.mark path, .wordmark path { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
-.mark path { stroke-width: 3.2; }
+.brand { display: inline-flex; text-decoration: none; }
+.wordmark { width: 120px; height: 27px; }
+.wordmark path { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 .wordmark path { stroke-width: 7.6; }
-.mark circle, .wordmark circle { fill: var(--cta); }
+.wordmark circle { fill: var(--cta); }
 .bar-nav { display: flex; gap: 1.25rem; }
 .bar-nav a { position: relative; padding: 0.35rem 0; color: var(--ink-2); font-size: 0.875rem; font-weight: 500; text-decoration: none; transition: color 0.16s; }
 .bar-nav a:hover, .bar-nav a[aria-current='page'] { color: var(--ink); }
@@ -205,6 +203,9 @@ svg { flex: none; }
 .find { flex: 1 1 240px; display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 14px; border-radius: var(--r-pill); color: var(--ink-3); cursor: text; }
 .find:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .find svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tool-cancel, .tool-btn, .sheet-head, .go.sheet-show, .dock { display: none; }
+/* A sheet on phones, but on wide screens only a wrapper, with its filters in the row. */
+.picks { display: contents; color: inherit; }
 .find input { flex: 1; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); font-size: 0.84375rem; }
 .find input::placeholder { color: var(--ink-3); }
 .find input::-webkit-search-cancel-button { display: none; }
@@ -676,25 +677,15 @@ a.co-cell:focus-visible { outline-offset: -3px; border-radius: var(--r-card); }
   .pane-col { display: none; }
 }
 @media (max-width: 52rem) {
-  .updated { display: none; }
-  /* The type switch below covers these two, so the menu keeps to what fits. */
-  .bar-nav a:is([data-key='internship'], [data-key='fulltime']) { display: none; }
-  .bar-in { gap: 1.25rem; }
-  /* The space above leaves room for the held lens, which this scrolling row would otherwise cut off. */
-  .tools { padding-top: 8px; margin-top: -8px; flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); scrollbar-width: none; }
-  .tools::-webkit-scrollbar { display: none; }
-  .find { flex: 0 0 15rem; }
-  .seg, .pick { flex: none; }
   .sec { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 2rem 0; }
 }
 @media (max-width: 36rem) {
-  #field { width: 100%; justify-content: space-between; }
-  #field label > span { gap: 5px; padding-inline: 8px; }
-  #field label b { padding-inline: 5px; }
-  .row { grid-template-columns: 40px minmax(0, 1fr); gap: 12px 14px; padding: 16px; }
+  /* Equal shares, which leave no room for the counts. The line below the switch says how many roles match. */
+  #field { width: 100%; }
+  #field label { flex: 1 1 0; }
+  #field label > span { display: flex; justify-content: center; padding: 8px 4px; }
+  #field label b { display: none; }
   .row .crest { width: 40px; height: 40px; font-size: 0.9375rem; }
-  .age { top: 16px; right: 16px; }
-  .row-acts { justify-content: flex-start; }
   .duties li:nth-child(n + 2) { display: none; }
   .reqs div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .doc-facts { grid-template-columns: minmax(0, 1fr); }
@@ -705,11 +696,184 @@ a.co-cell:focus-visible { outline-offset: -3px; border-radius: var(--r-card); }
   .co-sec { scroll-margin-top: 112px; }
   /* Read out, but not shown: it would take a row of its own. */
   .co-count { position: absolute; clip-path: inset(50%); }
-  .co-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 24rem) {
-  #field label > span { gap: 4px; padding-inline: 6px; }
-  .wordmark { display: none; }
+
+/* ---- Phones ------------------------------------------------------------ */
+/* The bottom bar takes over from the top menu, and the filters move into a sheet (src/scripts/dock.ts). */
+@media (max-width: 52rem) {
+  :root { --pad: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)); --dock: calc(max(12px, env(safe-area-inset-bottom)) + 62px); }
+  body { padding-bottom: calc(var(--dock) + 14px); }
+  .bar-nav { display: none; }
+  .updated { font-size: 0.75rem; }
+  /* Under 16px, an iPhone zooms the page in when a box is typed in. */
+  .find input, .pick-find input { font-size: 1rem; }
+
+  .lede { padding: 1.1rem 0 0.9rem; }
+  .lede h1 { max-width: none; font-size: 1.375rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.03em; }
+  .lede p { margin-top: 0.3rem; color: var(--ink-2); font-size: 0.875rem; }
+  .lede p span { display: none; }
+
+  .tools { flex-wrap: nowrap; gap: 6px; padding-bottom: 0; border-bottom: 0; }
+  #kind { flex: 1; }
+  #kind label { flex: 1 1 0; }
+  #kind label > span { display: flex; justify-content: center; padding: 8px 8px; }
+  #kind label b { display: none; }
+  .tools .find { display: none; }
+  .tool-btn { display: grid; flex: none; width: 42px; height: 42px; }
+  .tool-btn svg, .dock-filter svg { fill: none; }
+  .tools.is-searching :is(#kind, .tool-btn) { display: none; }
+  .tools.is-searching .find { display: flex; flex: 1; height: 42px; }
+  .tools.is-searching .tool-cancel { display: block; }
+  .tool-cancel { order: 1; flex: none; height: 42px; padding: 0 4px 0 10px; border: 0; background: none; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+  /* A dot marks filters that are set, since the filters themselves are out of sight. */
+  :is(.tool-btn, .dock-filter)[data-on] { color: var(--accent); }
+  :is(.tool-btn, .dock-filter)[data-on] svg circle { fill: currentColor; }
+  .board { padding: 0.6rem 0 2.5rem; }
+  .feed-bar { gap: 4px 1rem; margin-bottom: 0.4rem; }
+
+  .picks { display: none; }
+  .picks:popover-open {
+    display: block;
+    position: fixed;
+    inset: auto 0 0;
+    width: auto;
+    max-width: 34rem;
+    max-height: 88dvh;
+    margin: 0 auto;
+    padding: 0 16px max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--rule-2);
+    border-bottom: 0;
+    border-radius: 26px 26px 0 0;
+    background: linear-gradient(rgb(var(--gloss) / var(--gloss-top)), transparent 120px), var(--card);
+    /* None at rest: a moved sheet would hold the filters' own menus, which are placed against the screen. */
+    translate: none;
+    transition: translate 0.47s var(--spring-layout);
+  }
+  @starting-style { .picks:popover-open { translate: 0 100%; } }
+  .picks::backdrop { background: rgb(0 0 0 / 0.6); }
+  html:has(.picks:popover-open) { overflow: hidden; }
+  .picks::before { content: ''; display: block; width: 38px; height: 4px; margin: 10px auto 0; border-radius: 2px; background: var(--rule-2); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 4px 12px; }
+  .sheet-head h2 { font-size: 1.125rem; }
+  .sheet-reset { padding: 8px 4px; border: 0; background: none; color: var(--ink-2); font-size: 0.875rem; font-weight: 500; cursor: pointer; }
+  .picks .pick { border: solid var(--rule); border-width: 0 1px 1px; background: var(--card-2); }
+  .sheet-head + .pick { border-top-width: 1px; border-radius: 16px 16px 0 0; }
+  .picks .pick:nth-last-of-type(1) { border-radius: 0 0 16px 16px; }
+  .picks .pick-btn, .picks .pick.is-set .pick-btn { width: 100%; height: 52px; padding: 0 14px 0 16px; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font-size: 0.9375rem; font-weight: 500; }
+  .picks .pick-btn::before, .picks .pick-btn::after { display: none; }
+  .picks .pick-btn:active { scale: none; background: var(--hl); }
+  .picks .pick-value { max-width: 60%; margin-left: auto; color: var(--ink-2); font-size: 0.9375rem; font-weight: 400; }
+  .picks .pick.is-set .pick-value { font-weight: 600; }
+  .pick-menu [role='option'] { padding-block: 11px; font-size: 0.9375rem; }
+  .go.sheet-show { display: flex; width: 100%; height: 50px; margin-top: 16px; font-weight: 600; cursor: pointer; }
+
+  .dock {
+    position: fixed;
+    inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    z-index: 60;
+    display: block;
+    max-width: 27rem;
+    height: 62px;
+    margin-inline: auto;
+  }
+  /* Out of the way of the keyboard while a search is typed. */
+  body:has(input[type='search']:focus) .dock { visibility: hidden; }
+  .dock-tabs, .dock-bar, .dock-round {
+    border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent);
+    border-radius: var(--r-pill);
+    background: color-mix(in oklab, var(--card-2) 74%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--gloss-edge) * 1.6)), 0 14px 34px -10px rgb(0 0 0 / 0.55);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dock svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .dock-tabs { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; transition: opacity 0.2s var(--ease-out), scale 0.34s var(--spring-layout), visibility 0.2s; transform-origin: left; }
+  .dock-tabs a { display: grid; align-content: center; justify-items: center; gap: 2px; border-radius: var(--r-pill); color: var(--ink-2); font-size: 0.6875rem; font-weight: 500; line-height: 1.3; text-decoration: none; transition: scale 0.34s var(--spring-press); }
+  .dock-tabs a:active { scale: 0.94; }
+  .dock-tabs a[aria-current] { background: color-mix(in oklab, var(--ink) 11%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 8%, transparent); color: var(--ink); font-weight: 600; }
+  .dock-tabs a[aria-current] svg { color: var(--accent); }
+  .dock-find, .dock.is-single { display: flex; align-items: center; gap: 8px; }
+  .dock-find { position: absolute; inset: 0; opacity: 0; visibility: hidden; translate: 0 10px; transition: opacity 0.2s var(--ease-out), translate 0.34s var(--spring-layout), visibility 0.2s; }
+  .dock.is-find .dock-tabs { opacity: 0; visibility: hidden; scale: 0.92; }
+  .dock.is-find .dock-find { opacity: 1; visibility: visible; translate: none; }
+  .dock-round { display: grid; flex: none; place-items: center; width: 54px; height: 54px; padding: 0; color: var(--ink); cursor: pointer; }
+  .dock-find .dock-round svg { color: var(--accent); }
+  .dock-bar { display: flex; flex: 1; height: 54px; }
+  .dock-bar button { height: 100%; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+  .dock-search { display: flex; flex: 1; align-items: center; gap: 10px; padding-left: 18px !important; font-size: 0.9375rem; font-weight: 500; text-align: left; }
+  .dock-search span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dock-search svg { width: 19px; height: 19px; }
+  .dock .dock-filter { position: relative; display: grid; flex: none; place-items: center; width: 58px; }
+  .dock-filter::before { content: ''; position: absolute; left: 0; top: 15px; bottom: 15px; width: 1px; background: var(--rule-2); }
+  .dock .dock-filter[data-on] { color: var(--accent); }
+  .dock-apply.go { flex: 1; height: 54px; background: var(--cta); font-size: 1rem; font-weight: 600; }
+
+  /* A role's page. Apply stays in reach at the bottom, so it is not repeated under the title. */
+  .crumbs { padding-top: 1rem; }
+  .job { padding-bottom: 1rem; }
+  .job-head { padding-top: 1.25rem; }
+  .job-head .job-co { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; }
+  .job-co .crest { grid-row: 1 / 3; }
+  .co-name { align-self: end; }
+  .co-name:last-child { grid-row: 1 / 3; align-self: center; }
+  .co-more { align-self: start; padding: 0; border: 0; }
+  .job-head h1 { max-width: none; margin-top: 16px; font-size: 1.75rem; line-height: 1.14; letter-spacing: -0.035em; }
+  .strip { gap: 12px 2rem; margin-top: 1.25rem; padding: 0.9rem 0; }
+  .job > .job-acts { margin-top: 0.5rem; }
+  .job > .job-acts .go { display: none; }
+  .tabs { margin-top: 1.25rem; }
+  .sec { padding: 1.5rem 0; }
+  .summary { font-size: 1.0625rem; }
+  .doc { padding: 1.5rem 0 2.5rem; }
+  .foot { margin-top: 0; }
+  .foot-nav { flex-wrap: wrap; gap: 0.75rem 1.25rem; }
+}
+@media (max-width: 36rem) {
+  /* Cards run from edge to edge. The logo stands beside the title only; the rest takes the full width. */
+  .feed { gap: 8px; margin-inline: calc(-1 * var(--pad)); }
+  .row { grid-template-columns: 42px minmax(0, 1fr); gap: 0 12px; padding: 16px var(--pad); border-inline: 0; border-radius: 0; }
+  .role a::after { border-radius: 0; }
+  .row .crest { grid-row: 1 / 4; width: 42px; height: 42px; }
+  .row-main { display: contents; }
+  .row-main > * { grid-column: 2; }
+  .row-main > :is(.chips, .duties, .row-acts) { grid-column: 1 / -1; }
+  .co { padding-right: 3.5rem; line-height: 1.35; }
+  .role { margin-top: 1px; }
+  .meta { margin-top: 4px; font-size: 0.8125rem; }
+  /* The dot follows its item, so a wrapped line never starts with one. */
+  .meta span + span::before { content: none; }
+  .meta span:not(:last-child)::after { content: '·'; margin: 0 6px; color: var(--ink-3); }
+  .duties { margin-top: 12px; }
+  .row-acts { justify-content: space-between; margin-top: 14px; }
+  .row-acts > * { height: 40px; padding-inline: 20px; font-size: 0.875rem; }
+  .row-acts .go { font-weight: 600; }
+  .age { top: 16px; right: var(--pad); }
+
+  /* Companies as a list: logo, name and split, then the number of roles. */
+  .co-tools { gap: 8px; margin-inline: -6px; padding: 8px; border-radius: 26px; }
+  .co-tools .seg { flex: 1; }
+  .co-tools .seg label { flex: 1; }
+  .co-tools .seg label > span { display: flex; justify-content: center; }
+  .co-page { padding: 1rem 0 2rem; }
+  .co-sec { padding-bottom: 1.25rem; }
+  .co-letter { margin-bottom: 4px; }
+  .co-grid { grid-template-columns: minmax(0, 1fr); border: 0; border-radius: 0; }
+  .co-grid li { margin: 0; border-width: 0 0 1px; }
+  .co-cell { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto 16px; gap: 0 12px; align-items: center; min-height: 0; padding: 11px 0; }
+  .co-cell .crest { grid-row: 1 / 3; width: 42px; height: 42px; margin: 0; }
+  .co-cell h3 { grid-column: 2; align-self: end; }
+  .co-cell .co-split, div.co-cell .co-split { grid-column: 2; grid-row: 2; align-self: start; margin-top: 1px; }
+  .co-open { grid-column: 3; grid-row: 1 / 3; margin: 0; font-size: 0; }
+  .co-open b { margin: 0; font-size: 1.125rem; }
+  .co-go { position: static; grid-column: 4; grid-row: 1 / 3; }
+}
+@media (max-width: 23rem) {
+  .updated { display: none; }
+  #kind label > span { padding-inline: 5px; }
+  #kind label { flex: 1 1 auto; }
 }
 
 /* ---- Opening ---------------------------------------------------------- */
@@ -729,27 +893,27 @@ a.co-cell:focus-visible { outline-offset: -3px; border-radius: var(--r-card); }
   container-type: size;
 }
 .intro .bar-in { position: relative; height: calc(var(--bar-h) - 1px); }
-.intro .mark { animation: intro-mark 1.75s linear both; }
+.intro .wordmark { animation: intro-mark 1.75s linear both; }
 /* Two layers over the page, each with a soft round hole that grows from the logo. The first hides the page; the
    second blurs it and trails behind, so each part of the page shows up blurred and then turns sharp. */
 .intro-sheet, .intro-blur { position: absolute; inset: 0; animation: intro-open 1.8s 1.55s cubic-bezier(0.35, 0, 0.35, 1) both; }
 .intro-sheet {
-  --hole: radial-gradient(circle at calc(var(--intro-x) + 15px) var(--intro-y), transparent var(--intro-r), #000 calc(var(--intro-r) + 30cqw));
+  --hole: radial-gradient(circle at calc(var(--intro-x) + 60px) var(--intro-y), transparent var(--intro-r), #000 calc(var(--intro-r) + 30cqw));
   background: var(--bg);
   -webkit-mask-image: var(--hole);
   mask-image: var(--hole);
 }
 .intro-blur {
-  --hole: radial-gradient(circle at calc(var(--intro-x) + 15px) var(--intro-y), transparent calc(var(--intro-r) - 30cqw), #000 calc(var(--intro-r) + 5cqw));
+  --hole: radial-gradient(circle at calc(var(--intro-x) + 60px) var(--intro-y), transparent calc(var(--intro-r) - 30cqw), #000 calc(var(--intro-r) + 5cqw));
   -webkit-backdrop-filter: blur(22px);
   backdrop-filter: blur(22px);
   -webkit-mask-image: var(--hole);
   mask-image: var(--hole);
 }
 @keyframes intro-mark {
-  0% { opacity: 0; filter: blur(3px); transform: translate(calc(50cqw - var(--intro-x) - 15px), calc(50cqh - var(--intro-y))) scale(2.6); animation-timing-function: ease; }
-  22% { opacity: 1; filter: blur(0); transform: translate(calc(50cqw - var(--intro-x) - 15px), calc(50cqh - var(--intro-y))) scale(3.2); }
-  59% { opacity: 1; filter: blur(0); transform: translate(calc(50cqw - var(--intro-x) - 15px), calc(50cqh - var(--intro-y))) scale(3.2); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  0% { opacity: 0; filter: blur(3px); transform: translate(calc(50cqw - var(--intro-x) - 60px), calc(50cqh - var(--intro-y))) scale(1.9); animation-timing-function: ease; }
+  22% { opacity: 1; filter: blur(0); transform: translate(calc(50cqw - var(--intro-x) - 60px), calc(50cqh - var(--intro-y))) scale(2.4); }
+  59% { opacity: 1; filter: blur(0); transform: translate(calc(50cqw - var(--intro-x) - 60px), calc(50cqh - var(--intro-y))) scale(2.4); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
   100% { opacity: 1; filter: blur(0); transform: none; }
 }
 @keyframes intro-open {
