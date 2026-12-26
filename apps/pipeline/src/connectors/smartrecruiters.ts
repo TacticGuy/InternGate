@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { getJson } from '../http.ts';
+import { isStale, withSavedPages, type SavedPages } from './careers-page.ts';
 import { htmlToText, readPostings, type Board, type Connector, type Listing } from './connector.ts';
 
 // SmartRecruiters' public Posting API: https://developers.smartrecruiters.com/docs/posting-api
@@ -57,7 +58,17 @@ export const toListing = (item: z.infer<typeof summary>): Listing => ({
   countryCode: item.location.country ? item.location.country.toUpperCase() : null,
 });
 
-export const smartrecruiters: Connector = async (token, isWanted) => {
+export const smartrecruiters: Connector = async (token, isWanted) =>
+  withSavedPages(`smartrecruiters-${encodeURIComponent(token)}`, (saved) => readSmartRecruiters(token, isWanted, getJson, saved));
+
+/** Adds the postings it opens to `saved`, by their ID, and removes those that are no longer listed. */
+export async function readSmartRecruiters(
+  token: string,
+  isWanted: (listing: Listing) => boolean,
+  getJson: (url: string) => Promise<unknown>,
+  saved: SavedPages = {},
+  now = Date.now(),
+): Promise<Board> {
   const base = `${API}/${encodeURIComponent(token)}/postings`;
   const listed: z.infer<typeof summary>[] = [];
   // Only Indian postings are asked for; every page is read, so a missing posting means it closed.
@@ -77,18 +88,29 @@ export const smartrecruiters: Connector = async (token, isWanted) => {
 
   const details: unknown[] = [];
   let unreadable = 0;
-  for (const item of listed) {
-    if (!isWanted(toListing(item))) continue;
+  const wanted = listed.filter((item) => isWanted(toListing(item)));
+  const ids = new Set(wanted.map((item) => item.id));
+  for (const id of Object.keys(saved)) if (!ids.has(id)) delete saved[id];
+  for (const item of wanted) {
+    const known = saved[item.id];
+    const before = summary.safeParse(known?.posting).data;
+    // One that was renamed or released again is opened again at once.
+    if (known && !isStale(known, now) && before?.name === item.name && before.releasedDate === item.releasedDate) {
+      details.push({ ...(known.posting as object), location: item.location });
+      continue;
+    }
     // A posting that fails is counted as unreadable, so the others are still used.
     const detail = await getJson(`${base}/${encodeURIComponent(item.id)}`).catch(() => null);
-    if (detail) details.push(detail);
-    else unreadable++;
+    if (detail) {
+      details.push(detail);
+      saved[item.id] = { openedAt: new Date(now).toISOString(), posting: detail };
+    } else unreadable++;
   }
   const board = parseSmartRecruiters(details);
   board.unreadable += unreadable;
   board.complete &&= unreadable === 0;
   return board;
-};
+}
 
 export function parseSmartRecruiters(postings: unknown[]): Board {
   return readPostings(postings, (item) => {

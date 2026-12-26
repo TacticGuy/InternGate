@@ -36,7 +36,7 @@ const noJobPage = async () => {
   throw new Error('not expected');
 };
 const read = (careerPage: string, rss: string, getJobPage: (id: string) => Promise<string> = noJobPage) =>
-  readZoho(SITE, careerPage, rss, (l) => l.title.includes('Intern'), getJobPage);
+  readZoho(SITE, careerPage, async () => rss, (l) => l.title.includes('Intern'), getJobPage);
 const FEED_OFF = 'Oops! It seems that the joblist has been removed.';
 
 test('joins the page with the description and date from the feed', async () => {
@@ -83,6 +83,29 @@ test.each([undefined, 'Acme is hiring for a Firmware Intern. About Acme: we make
     expect(board.jobs[0]!.description).toMatch(/^Work experience: Fresher\n\nIt's C & C\+\+\n[^]*1\+ years/);
   },
 );
+
+test('asks for the feed and job pages only when there is a new job', async () => {
+  const saved = {};
+  const asked: string[] = [];
+  const run = (jobs: unknown[], now: number) =>
+    readZoho(SITE, page(jobs), async () => (asked.push('feed'), feed(job.id)), (l) => l.title.includes('Intern'), async (id) => {
+      asked.push(id);
+      return jobPage({ ...job, id, Job_Description: 'From its page.', Work_Experience: 'Fresher' });
+    }, saved, now);
+  const second = { ...job, id: '2' };
+  const DAY = 86_400_000;
+  const first = await run([job, second], 0);
+  expect(asked).toEqual(['feed', '2']);
+  // The career page is still what says which jobs are open, and under which title.
+  const again = await run([job, { ...second, Posting_Title: 'Hardware Intern' }], DAY);
+  expect(asked).toHaveLength(2);
+  expect(again.jobs.map((j) => j.description)).toEqual(first.jobs.map((j) => j.description));
+  expect(again.jobs[1]).toMatchObject({ title: 'Hardware Intern', description: 'Work experience: Fresher\n\nFrom its page.' });
+  await run([job], 2 * DAY);
+  expect(Object.keys(saved)).toEqual([job.id]);
+  await run([job], 15 * DAY);
+  expect(asked).toEqual(['feed', '2', 'feed']);
+});
 
 test('adds the unit to an experience written as a bare number', async () => {
   const { jobs } = await read(page([{ ...job, Job_Description: 'Build.', Work_Experience: '4+' }]), FEED_OFF);
