@@ -43,7 +43,18 @@ It is open to search engines. `/sitemap.xml` lists its pages, and `https://inter
 ## Job updates
 
 [`.github/workflows/nightly.yml`](../.github/workflows/nightly.yml) runs every two hours on GitHub's computers, at 53
-minutes past the odd hours, India time. GitHub often starts scheduled runs late, sometimes by hours.
+minutes past the odd hours, India time.
+
+A small Cloudflare Worker, [`apps/timer`](../apps/timer/src/index.ts), starts it, because GitHub's own timer runs hours late or not at
+all. GitHub's timer is still set, as a backup: it does nothing when an update ran in the last two hours. To set up the
+Cloudflare one, or when its GitHub token has expired:
+
+1. On GitHub, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository
+   only, with **Actions: Read and write**.
+2. Put it in `apps/timer/.env`, which git ignores: `GITHUB_TOKEN=github_pat_...`
+3. Run `npm run deploy -w @interngate/timer`, then delete the file. Cloudflare keeps the token.
+
+Its log is in the Cloudflare dashboard, under Workers & Pages > `interngate-timer`.
 
 1. Collects the jobs. A board that fails keeps its last good copy for 3 days, then its roles are taken down.
 2. Has the AI read new postings for up to 60 minutes, internships first. Google's free models do this when the

@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages/*/src", "apps/pipeline/src", "supabase", "vitest.config.ts"]
+  "include": ["packages/*/src", "apps/pipeline/src", "apps/timer/src", "supabase", "vitest.config.ts"]
 }
