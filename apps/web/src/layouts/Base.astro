@@ -39,11 +39,11 @@ const nav = [
       noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
     }
     <meta name="color-scheme" content="dark light" />
-    {/* Google shows a site's icon only from sizes of 48px and up. */}
-    <link rel="icon" href="/favicon.ico" sizes="48x48" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
-    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {/* Google shows a site's icon only from sizes of 48px and up. Browsers keep icons for weeks, so raise v when they change. */}
+    <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" sizes="any" />
+    <link rel="icon" href="/favicon-96.png?v=2" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <meta property="og:site_name" content="InternGate" />
     {Astro.url.pathname === '/' && <script is:inline type="application/ld+json" set:html={JSON.stringify(ABOUT_SITE)} />}
     <script is:inline src="/theme.js"></script>
