@@ -146,6 +146,7 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
   const pane = document.querySelector<HTMLElement>('#pane')!;
   const idle = document.querySelector<HTMLElement>('#pane-idle')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const wide = matchMedia('(min-width: 68rem)');
   // The page comes with the newest roles only, so it can be used at once. The rest are loaded below, after which
   // every role stays in memory and the list holds only the page being read.
   let rows = [...list.querySelectorAll<HTMLLIElement>(':scope > li')];
@@ -222,9 +223,7 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     for (const row of rows) dot(row.querySelector<HTMLElement>('.co')!, isNew(memory, idOf(row)), 'new since your last visit');
     remember();
     // New roles take their place at the top at once; sliding in would leave a gap while the page is being read.
-    slides?.disable();
-    render();
-    requestAnimationFrame(() => slides?.enable());
+    renderStill();
   }
   let page = Math.max(1, Number(new URLSearchParams(location.search).get('page')) || 1);
 
@@ -328,8 +327,28 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
       );
   }
 
+  // Typing redraws the list once the keys pause, and without sliding: cards still leaving for one letter would pile up
+  // over the list of the next.
+  const SLIDE = 260;
+  const PAUSE = 120;
+  let typing = 0;
+  let slidAt = -Infinity;
+  function renderStill() {
+    slides?.disable();
+    render();
+    slidAt = -Infinity;
+    requestAnimationFrame(() => slides?.enable());
+  }
+  function renderSoon() {
+    clearTimeout(typing);
+    // Cards sliding for an earlier click finish first.
+    typing = window.setTimeout(renderStill, Math.max(PAUSE, slidAt + SLIDE + 60 - performance.now()));
+  }
+
   let shownCount = '';
   function render() {
+    clearTimeout(typing);
+    slidAt = performance.now();
     let params = chosen();
     if (state !== 'ready') {
       // Until every role is here, only the plain first page can be shown.
@@ -358,11 +377,13 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     const first = (page - 1) * PAGE + 1;
     const roles = `${found.length} ${found.length === 1 ? 'role' : 'roles'}`;
     // beUI's Digit Swap: only the characters that change roll, up when moving forward and down when back.
-    const text = pages > 1 ? `${first} to ${first + shown.length - 1} of ${roles}` : roles;
+    const filtered = [...params.keys()].some((key) => key !== 'sort' && key !== 'cat');
+    // Beside the open role there is no room for the range and "Clear filters" too. The pager shows the page anyway.
+    const text = pages > 1 && !(filtered && wide.matches) ? `${first} to ${first + shown.length - 1} of ${roles}` : roles;
     digitSwap(count, text, text.localeCompare(shownCount, 'en', { numeric: true }) >= 0 ? 'up' : 'down');
     shownCount = text;
     none.hidden = found.length > 0;
-    clear.hidden = [...params.keys()].every((key) => key === 'sort' || key === 'cat');
+    clear.hidden = !filtered;
     drawPager(pages);
     markTabs(everywhere, found);
     for (const logo of logos?.querySelectorAll<HTMLElement>('[data-company]') ?? [])
@@ -392,7 +413,6 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
   }
 
   // On wide screens a role opens beside the list. Its own page is fetched, so the two never differ.
-  const wide = matchMedia('(min-width: 68rem)');
   const pages = new Map<string, Promise<DocumentFragment | null>>();
   const load = (href: string) => {
     if (!pages.has(href)) {
@@ -528,7 +548,8 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     if (event.target instanceof Element && event.target.closest('.pick-menu')) return;
     clicked = false;
     page = 1;
-    render();
+    if (event.target instanceof HTMLInputElement && event.target.name === 'q') renderSoon();
+    else render();
   });
   // Outside the form's own element, so its events do not pass through it.
   field.addEventListener('input', () => {
@@ -578,5 +599,5 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
   // After the first paint, so the page shows before the browser reads thousands of cards.
   requestAnimationFrame(() => setTimeout(loadCards));
   // AutoAnimate (MIT, auto-animate.formkit.com) slides cards in and out as filters and pages change.
-  if (!reduced.matches) slides = autoAnimate(list, { duration: 260, easing: 'cubic-bezier(.16,1,.3,1)' });
+  if (!reduced.matches) slides = autoAnimate(list, { duration: SLIDE, easing: 'cubic-bezier(.16,1,.3,1)' });
 </script>
