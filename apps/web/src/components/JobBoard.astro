@@ -21,6 +21,8 @@ const busiest = companyOptions.toSorted((a, b) => b.count - a.count || byName(a.
 const any = { value: '', label: 'Any' };
 
 const fields = listings.map((job) => categoryOf({ title: job.title, skills: job.details?.skills }));
+// The list opens on Software; the other fields are a tab away.
+const software = newestFirst(listings.filter((_, i) => fields[i] === 'software'));
 const categoryNames: Record<Category, { label: string; title?: string }> = {
   software: { label: 'Software' },
   hardware: { label: 'Hardware' },
@@ -73,7 +75,7 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     />
     <Pick name="mode" label="Mode" options={[any, { value: 'remote', label: 'Remote', count: remote }]} />
     <Pick name="sort" label="Sort" options={[{ value: '', label: 'Newest' }, { value: 'company', label: 'Company A to Z' }]} />
-    <button class="go big sheet-show" type="button" data-filters-show>Show {listings.length} roles</button>
+    <button class="go big sheet-show" type="button" data-filters-show>Show {software.length} roles</button>
   </div>
 </form>
 
@@ -83,11 +85,10 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
       {/* Beside the list it sorts, but part of the filter form above. */}
       <fieldset class="seg" id="field" data-seg>
         <legend class="sr-only">Field</legend>
-        <label><input type="radio" name="cat" value="" form="filters" checked /><span>All</span></label>
         {
           categories.map((value) => (
             <label title={categoryNames[value].title}>
-              <input type="radio" name="cat" value={value} form="filters" />
+              <input type="radio" name="cat" value={value} form="filters" checked={value === 'software'} />
               <span>
                 {categoryNames[value].label} <b data-count={value}>{fields.filter((field) => field === value).length}</b>
               </span>
@@ -96,12 +97,12 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
         }
       </fieldset>
       <p class="feed-head" role="status">
-        <span id="count">{listings.length > PAGE ? `1 to ${PAGE} of ` : ''}{listings.length} {listings.length === 1 ? 'role' : 'roles'}</span>
+        <span id="count">{software.length > PAGE ? `1 to ${PAGE} of ` : ''}{software.length} {software.length === 1 ? 'role' : 'roles'}</span>
         <button id="clear" class="link" type="button" hidden>Clear filters</button>
       </p>
     </div>
-    <ul id="jobs" class="feed" data-total={listings.length}>
-      {newestFirst(listings).slice(0, PAGE).map((job) => <JobCard job={job} now={now} />)}
+    <ul id="jobs" class="feed" data-total={software.length}>
+      {software.slice(0, PAGE).map((job) => <JobCard job={job} now={now} />)}
     </ul>
     <nav id="pager" class="pager" aria-label="Pages" hidden><div class="pg-row"></div></nav>
     <div id="none" class="void" hidden>
@@ -121,7 +122,7 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
 </div>
 
 <script>
-  import autoAnimate from '@formkit/auto-animate';
+  import autoAnimate, { type AnimationController } from '@formkit/auto-animate';
   import { setUpPicks, syncPicks } from '../scripts/pick.ts';
   import type { Rendered } from '../scripts/dock.ts';
   import { holdToSlide } from '../scripts/hold.ts';
@@ -129,6 +130,7 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
   import { setUpSegs, syncSegs } from '../scripts/seg.ts';
   import { CARDS, PAGE } from '../lib/board.ts';
   import { age } from '../lib/format.ts';
+  import { isNew, opened, roleId, show, visit, write, type Memory } from '../lib/unseen.ts';
 
   const form = document.querySelector<HTMLFormElement>('#filters')!;
   const list = document.querySelector<HTMLUListElement>('#jobs')!;
@@ -149,6 +151,39 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
   let rows = [...list.querySelectorAll<HTMLLIElement>(':scope > li')];
   let byCompany: HTMLLIElement[] = [];
   let state: 'loading' | 'ready' | 'failed' = 'loading';
+
+  // The field whose tab is open. `wanted` is the reader's own choice: when a search or filter finds nothing in it but
+  // something elsewhere, the list shows the field with the most, and goes back once the choice has roles again.
+  const FIELD = 'software';
+  const fieldTabs = [...field.querySelectorAll<HTMLInputElement>('input')];
+  const openField = () => fieldTabs.find((input) => input.checked)?.value ?? FIELD;
+  let wanted = FIELD;
+  // Clicking a tab opens it even when it is empty.
+  let clicked = false;
+
+  // Roles new to this reader get a green dot, as do the tabs that hold ones not shown yet (lib/unseen.ts).
+  const SEEN = 'seen-roles';
+  let memory: Memory | null = null;
+  let slides: AnimationController | undefined;
+  const idOf = (row: HTMLLIElement) => roleId(row.dataset.slug!);
+  function remember() {
+    try {
+      if (memory) localStorage.setItem(SEEN, write(memory));
+    } catch {
+      // Storage is off or full: roles are then new for this page only.
+    }
+  }
+  /** Adds or removes the green dot at the end of a label. */
+  function dot(on: HTMLElement, wantedDot: boolean, label: string) {
+    const there = on.querySelector('.new-dot');
+    if (!wantedDot) return there?.remove();
+    if (there) return;
+    const mark = document.createElement('i');
+    mark.className = 'new-dot';
+    mark.title = label;
+    mark.append(Object.assign(document.createElement('span'), { className: 'sr-only', textContent: `, ${label}` }));
+    on.append(mark);
+  }
 
   async function loadCards() {
     state = 'loading';
@@ -179,7 +214,17 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
       return;
     }
     state = 'ready';
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(SEEN);
+    } catch {}
+    memory = visit(stored, rows.map(idOf), Date.now());
+    for (const row of rows) dot(row.querySelector<HTMLElement>('.co')!, isNew(memory, idOf(row)), 'new since your last visit');
+    remember();
+    // New roles take their place at the top at once; sliding in would leave a gap while the page is being read.
+    slides?.disable();
     render();
+    requestAnimationFrame(() => slides?.enable());
   }
   let page = Math.max(1, Number(new URLSearchParams(location.search).get('page')) || 1);
 
@@ -192,16 +237,18 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
   function chosen() {
     const params = new URLSearchParams();
     for (const [name, value] of new FormData(form)) if (String(value).trim()) params.set(name, String(value).trim());
+    // The field is a tab of the list, and the first one needs no mention in the address.
+    if (params.get('cat') === FIELD) params.delete('cat');
     return params;
   }
 
+  /** The roles that fit the filters, in every field. */
   function matching(params: URLSearchParams) {
     const get = (name: string) => params.get(name) ?? '';
     const words = get('q').toLowerCase().split(/\s+/);
     return (get('sort') === 'company' ? byCompany : rows).filter(
       ({ dataset: data }) =>
         (!get('type') || data.type === get('type')) &&
-        (!get('cat') || data.cat === get('cat')) &&
         (!get('city') || data.cities!.split('|').includes(get('city'))) &&
         (!get('company') || data.company === get('company')) &&
         (!get('mode') || data.remote === '1') &&
@@ -248,18 +295,42 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     pillHome();
   }
 
-  /** How many roles each field would show with the other filters as they are. */
-  function countFields(params: URLSearchParams) {
-    const others = new URLSearchParams(params);
-    others.delete('cat');
-    const found = matching(others);
+  /** Opens the reader's field, or the one with the most roles when only others have any, and counts all three. */
+  function settleField(everywhere: HTMLLIElement[]) {
+    const counts = new Map(fieldTabs.map(({ value }) => [value, 0]));
+    for (const { dataset } of everywhere) counts.set(dataset.cat!, (counts.get(dataset.cat!) ?? 0) + 1);
     for (const badge of field.querySelectorAll<HTMLElement>('[data-count]'))
-      badge.textContent = String(found.filter((row) => row.dataset.cat === badge.dataset.count).length);
+      badge.textContent = String(counts.get(badge.dataset.count!));
+    const fullest = [...counts].reduce((most, next) => (next[1] > most[1] ? next : most))[0];
+    const to = clicked || counts.get(wanted) || !everywhere.length ? wanted : fullest;
+    for (const input of fieldTabs) input.checked = input.value === to;
+    syncSegs();
+  }
+
+  /** Counts what is in the open tab as shown, and puts a dot on the tabs that hold new roles still to be shown. */
+  function markTabs(everywhere: HTMLLIElement[], found: HTMLLIElement[]) {
+    if (!memory) return;
+    if (show(memory, found.map(idOf))) remember();
+    const { unseen } = memory;
+    const left = everywhere.filter((row) => unseen.has(idOf(row)));
+    for (const input of fieldTabs)
+      dot(input.nextElementSibling as HTMLElement, left.some((row) => row.dataset.cat === input.value), 'has new roles');
+    // The other type of role, in any field. With both types shown, the field tabs say it already.
+    const type = chosen().get('type');
+    const params = chosen();
+    params.delete('type');
+    const both = type ? matching(params).filter((row) => unseen.has(idOf(row))) : [];
+    for (const input of form.querySelectorAll<HTMLInputElement>('#kind input'))
+      dot(
+        input.nextElementSibling as HTMLElement,
+        input.value !== '' && input.value !== type && both.some((row) => row.dataset.type === input.value),
+        'has new roles',
+      );
   }
 
   let shownCount = '';
   function render() {
-    const params = chosen();
+    let params = chosen();
     if (state !== 'ready') {
       // Until every role is here, only the plain first page can be shown.
       const plain = params.size === 0 && page === 1;
@@ -271,7 +342,14 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     }
     list.classList.remove('is-waiting');
     list.setAttribute('aria-busy', 'false');
-    const found = matching(params);
+    const everywhere = matching(params);
+    settleField(everywhere);
+    params = chosen();
+    const inField = everywhere.filter((row) => row.dataset.cat === openField());
+    // What is new comes first, unless the reader asked for another order.
+    const found = params.get('sort')
+      ? inField
+      : [...inField.filter((row) => memory && isNew(memory, idOf(row))), ...inField.filter((row) => !memory || !isNew(memory, idOf(row)))];
     const pages = Math.max(1, Math.ceil(found.length / PAGE));
     page = Math.min(page, pages);
     const shown = found.slice((page - 1) * PAGE, page * PAGE);
@@ -284,9 +362,9 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     digitSwap(count, text, text.localeCompare(shownCount, 'en', { numeric: true }) >= 0 ? 'up' : 'down');
     shownCount = text;
     none.hidden = found.length > 0;
-    clear.hidden = [...params.keys()].every((key) => key === 'sort');
+    clear.hidden = [...params.keys()].every((key) => key === 'sort' || key === 'cat');
     drawPager(pages);
-    countFields(params);
+    markTabs(everywhere, found);
     for (const logo of logos?.querySelectorAll<HTMLElement>('[data-company]') ?? [])
       logo.classList.toggle('is-chosen', logo.dataset.company === params.get('company'));
 
@@ -307,6 +385,8 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
       // An address with an unknown city or company would otherwise leave the menu blank.
       if (field instanceof HTMLSelectElement && field.selectedIndex < 0) field.selectedIndex = 0;
     }
+    if (!fieldTabs.some((input) => input.checked)) fieldTabs[0]!.checked = true;
+    wanted = openField();
     syncPicks();
     syncSegs();
   }
@@ -419,6 +499,14 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     event.preventDefault();
     open(link.closest('li')!, link.getAttribute('href')!);
   });
+  // Opening a role, here or on the employer's site, is what makes it no longer new.
+  list.addEventListener('click', (event) => {
+    const row = event.target instanceof Element && event.target.closest('a') && event.target.closest('li.row');
+    if (!(row instanceof HTMLLIElement) || !memory || !isNew(memory, idOf(row))) return;
+    opened(memory, idOf(row));
+    row.querySelector('.new-dot')?.remove();
+    remember();
+  });
   // Starts fetching on hover, so the pane usually fills at once.
   list.addEventListener('pointerover', (event) => {
     const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('.role a');
@@ -438,11 +526,14 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
   form.addEventListener('input', (event) => {
     // Typing in a menu's own search box only narrows that menu.
     if (event.target instanceof Element && event.target.closest('.pick-menu')) return;
+    clicked = false;
     page = 1;
     render();
   });
   // Outside the form's own element, so its events do not pass through it.
   field.addEventListener('input', () => {
+    wanted = openField();
+    clicked = true;
     page = 1;
     render();
   });
@@ -454,13 +545,14 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     const name = event.target instanceof Element && event.target.closest<HTMLElement>('[data-company]')?.dataset.company;
     if (!name) return;
     const company = form.elements.namedItem('company') as HTMLSelectElement;
-    const wanted = company.value === name ? '' : name;
-    company.value = wanted;
+    const pickedName = company.value === name ? '' : name;
+    company.value = pickedName;
+    clicked = false;
     // Other filters stay, unless together they would leave nothing of this employer to show.
-    if (wanted && state === 'ready' && matching(chosen()).length === 0) {
+    if (pickedName && state === 'ready' && matching(chosen()).length === 0) {
       const { value: sort } = form.elements.namedItem('sort') as HTMLSelectElement;
       form.reset();
-      company.value = wanted;
+      company.value = pickedName;
       (form.elements.namedItem('sort') as HTMLSelectElement).value = sort;
     }
     syncPicks();
@@ -470,6 +562,7 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
   });
   clear.addEventListener('click', () => {
     form.reset();
+    clicked = false;
     syncPicks();
     syncSegs();
     page = 1;
@@ -485,5 +578,5 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
   // After the first paint, so the page shows before the browser reads thousands of cards.
   requestAnimationFrame(() => setTimeout(loadCards));
   // AutoAnimate (MIT, auto-animate.formkit.com) slides cards in and out as filters and pages change.
-  if (!reduced.matches) autoAnimate(list, { duration: 260, easing: 'cubic-bezier(.16,1,.3,1)' });
+  if (!reduced.matches) slides = autoAnimate(list, { duration: 260, easing: 'cubic-bezier(.16,1,.3,1)' });
 </script>
