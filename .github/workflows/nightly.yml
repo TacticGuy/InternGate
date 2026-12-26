@@ -1,12 +1,12 @@
-# Four times a day: collect the jobs, have the AI read new postings, check the result and publish the site.
+# Every two hours: collect the jobs, have the AI read new postings, check the result and publish the site.
 # Runs on GitHub's computers, so no laptop needs to be on. README.md, "Job updates", explains the setup.
 name: Update jobs
 
 on:
   schedule:
-    # 12:53 am, 6:53 am, 12:53 pm and 6:53 pm India time. GitHub can start scheduled runs hours late, most of all
+    # 5:53 am, 7:53 am, 9:53 am and so on, India time. GitHub can start scheduled runs hours late, most of all
     # those set for the start of an hour.
-    - cron: '23 1,7,13,19 * * *'
+    - cron: '23 */2 * * *'
   workflow_dispatch:
     inputs:
       minutes:

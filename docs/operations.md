@@ -42,8 +42,8 @@ It is open to search engines. `/sitemap.xml` lists its pages, and `https://inter
 
 ## Job updates
 
-[`.github/workflows/nightly.yml`](../.github/workflows/nightly.yml) runs four times a day on GitHub's computers, at about 12:53 and
-6:53, am and pm, India time. GitHub often starts scheduled runs late, sometimes by hours.
+[`.github/workflows/nightly.yml`](../.github/workflows/nightly.yml) runs every two hours on GitHub's computers, at 53
+minutes past the odd hours, India time. GitHub often starts scheduled runs late, sometimes by hours.
 
 1. Collects the jobs. A board that fails keeps its last good copy for 3 days, then its roles are taken down.
 2. Has the AI read new postings for up to 60 minutes, internships first. Google's free models do this when the
