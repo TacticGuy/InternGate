@@ -96,10 +96,13 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
           ))
         }
       </fieldset>
+      {/* On phones the switch fills the row, so the same link is beside the count instead. */}
+      <a class="alt bar-roles" href="/roles/">Browse by role</a>
       <p class="feed-head" role="status">
-        <span id="count">{software.length > PAGE ? `1 to ${PAGE} of ` : ''}{software.length} {software.length === 1 ? 'role' : 'roles'}</span>
-        <button id="clear" class="link" type="button" hidden>Clear filters</button>
+        <span id="count">{software.length > PAGE && <span class="count-range">1 to {PAGE} of </span>}{software.length} {software.length === 1 ? 'role' : 'roles'}</span>
+        <button id="clear" class="link" type="button" aria-label="Clear filters" hidden>Clear</button>
       </p>
+      <a class="feed-roles" href="/roles/">Browse by role<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></a>
     </div>
     <ul id="jobs" class="feed" data-total={software.length}>
       {software.slice(0, PAGE).map((job) => <JobCard job={job} now={now} />)}
@@ -329,8 +332,8 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     const roles = `${found.length} ${found.length === 1 ? 'role' : 'roles'}`;
     // beUI's Digit Swap: only the characters that change roll, up when moving forward and down when back.
     const filtered = [...params.keys()].some((key) => !['sort', 'type', 'cat'].includes(key));
-    // Beside the open role there is no room for the range and "Clear filters" too. The pager shows the page anyway.
-    const text = pages > 1 && !(filtered && wide.matches) ? `${first} to ${first + shown.length - 1} of ${roles}` : roles;
+    // Beside the open role there is no room for the range too. The pager shows the page anyway.
+    const text = pages > 1 && !wide.matches ? `${first} to ${first + shown.length - 1} of ${roles}` : roles;
     digitSwap(count, text, text.localeCompare(shownCount, 'en', { numeric: true }) >= 0 ? 'up' : 'down');
     shownCount = text;
     none.hidden = found.length > 0;

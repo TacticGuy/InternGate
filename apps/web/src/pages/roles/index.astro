@@ -1,0 +1,62 @@
+---
+import RoleTools from '../../components/RoleTools.astro';
+import Base from '../../layouts/Base.astro';
+import { amount, roleGroups, rolePath, type RoleGroup } from '../../lib/roles.ts';
+import { siteData } from '../../lib/site-data.ts';
+
+const jobs = siteData?.listings ?? [];
+const groups = roleGroups.filter((group) => group.jobs.length);
+
+/** How many internships and full-time roles there are, everywhere ("") and in each city. */
+function countsOf({ jobs }: RoleGroup) {
+  const counts: Record<string, [internships: number, fulltime: number]> = { '': [0, 0] };
+  for (const job of jobs) for (const city of ['', ...job.cities]) (counts[city] ??= [0, 0])[job.type === 'internship' ? 0 : 1]++;
+  return counts;
+}
+---
+<Base
+  title="Engineering jobs and internships in India by role | InternGate"
+  description={`Browse ${amount(jobs.length, 'engineering internship and entry-level job', 'engineering internships and entry-level jobs')} in India by the kind of work: software, AI, data, DevOps, testing, VLSI, core engineering and more.`}
+>
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span aria-current="page">Browse by role</span>
+  </nav>
+  <section class="lede ro-lede">
+    <div class="lede-text">
+      <h1>Browse jobs by role</h1>
+      <p><strong>{amount(jobs.length, 'open role')}</strong> in India, by the kind of work.</p>
+    </div>
+  </section>
+
+  <RoleTools jobs={jobs} searchable status={`${amount(groups.length, 'kind')} of work, ${amount(jobs.length, 'opening')}`} />
+
+  <ul class="ro-grid" id="ro-grid">
+    {
+      groups.map((group) => {
+        const counts = countsOf(group);
+        const [internships, fulltime] = counts['']!;
+        return (
+          <li data-names={`${group.name} ${group.also}`.toLowerCase()} data-counts={JSON.stringify(counts)}>
+            <a class="ro-card" href={rolePath(group.kind)}>
+              <h2>{group.name}</h2>
+              <p class="ro-open"><b>{group.jobs.length.toLocaleString('en-IN')}</b> <span>{group.jobs.length === 1 ? 'opening' : 'openings'}</span></p>
+              <p class="ro-split">{[internships && amount(internships, 'internship'), fulltime && `${fulltime.toLocaleString('en-IN')} full-time`].filter(Boolean).join(' · ')}</p>
+              <svg class="co-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </a>
+          </li>
+        );
+      })
+    }
+  </ul>
+  <div id="ro-none" class="void ro-void" hidden>
+    <span class="void-mark" aria-hidden="true"></span>
+    <h3>No roles match.</h3>
+    <p><button class="link" type="button" id="ro-clear">Clear search and filters</button></p>
+  </div>
+</Base>
+
+<script>
+  import { setUpRoleCards } from '../../scripts/roles.ts';
+  setUpRoleCards();
+</script>

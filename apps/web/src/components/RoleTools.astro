@@ -1,0 +1,35 @@
+---
+import type { SiteListing } from '@interngate/core';
+import { citiesOf } from '../lib/roles.ts';
+import Pick from './Pick.astro';
+
+interface Props {
+  jobs: SiteListing[];
+  /** What the line at the end says before anything is filtered. */
+  status: string;
+  /** Adds a box to search the kinds of work. */
+  searchable?: boolean;
+}
+
+// The filters on /roles/ and on each kind's page. src/scripts/roles.ts makes them work.
+const { jobs, status, searchable = false } = Astro.props;
+---
+<form id="ro-tools" class="co-tools ro-tools" role="search">
+  {
+    searchable && (
+      <label class="find">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <span class="sr-only">Search roles</span>
+        <input type="search" name="q" placeholder="Search roles, like SDET" autocomplete="off" />
+      </label>
+    )
+  }
+  <Pick name="city" label="City" searchable options={[{ value: '', label: 'All India' }, ...citiesOf(jobs)]} />
+  <fieldset class="seg" data-seg>
+    <legend class="sr-only">Type of role</legend>
+    <label><input type="radio" name="type" value="" checked /><span>All</span></label>
+    <label><input type="radio" name="type" value="internship" /><span>Internships</span></label>
+    <label><input type="radio" name="type" value="fulltime" /><span>Full-time</span></label>
+  </fieldset>
+  <p id="ro-count" class="co-count" role="status">{status}</p>
+</form>

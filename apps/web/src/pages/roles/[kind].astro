@@ -1,0 +1,87 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import Crest from '../../components/Crest.astro';
+import RoleTools from '../../components/RoleTools.astro';
+import Base from '../../layouts/Base.astro';
+import { age, experience, jobPath, place } from '../../lib/format.ts';
+import { amount, roleGroups } from '../../lib/roles.ts';
+import { siteData } from '../../lib/site-data.ts';
+
+// Every kind keeps its page while nothing is open, so its address goes on working.
+export const getStaticPaths = () => roleGroups.map((group) => ({ params: { kind: group.kind }, props: { group } }));
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { group } = Astro.props;
+const { name, about, jobs } = group;
+const now = Date.parse(siteData?.checkedAt ?? '');
+const internships = jobs.filter((job) => job.type === 'internship');
+const fulltime = jobs.filter((job) => job.type !== 'internship');
+const companies = new Set(jobs.map((job) => job.company)).size;
+const work = name.replace(/ roles$/, '');
+const summary = `${[internships.length && amount(internships.length, 'internship'), fulltime.length && amount(fulltime.length, 'full-time job')].filter(Boolean).join(' and ')} at ${amount(companies, 'company', 'companies')}`;
+const sections = [
+  { title: 'Internships', jobs: internships },
+  { title: 'Full-time', jobs: fulltime },
+].filter(({ jobs }) => jobs.length);
+---
+<Base
+  title={`${work} internships and jobs in India | InternGate`}
+  description={jobs.length ? `${summary} in India for ${work}, checked several times a day. ${about}` : about}
+  noindex={!jobs.length}
+>
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <a href="/roles/">Browse by role</a>
+    <span aria-current="page">{name}</span>
+  </nav>
+  <section class="lede ro-lede">
+    <div class="lede-text">
+      <h1>{work} internships and jobs</h1>
+      <p><strong>{jobs.length ? summary : 'Nothing open right now'}</strong>{jobs.length > 0 && ' in India'}.</p>
+      <p class="ro-about">{about}</p>
+    </div>
+  </section>
+
+  {
+    jobs.length > 0 ? (
+      <>
+        <RoleTools jobs={jobs} status={amount(jobs.length, 'opening')} />
+        <div class="ro-lists" id="ro-lists">
+          {sections.map(({ title, jobs }) => (
+            <section>
+              <h2>{title} <b>{jobs.length.toLocaleString('en-IN')}</b></h2>
+              <ul class="ro-list">
+                {jobs.map((job) => (
+                  <li data-type={job.type} data-cities={job.cities.join('|')}>
+                    <a class="ro-row" href={jobPath(job)}>
+                      <Crest company={job.company} />
+                      <h3>{job.title}</h3>
+                      <p>{[job.company, place(job), experience(job)].filter(Boolean).join(' · ')}</p>
+                      {job.postedAt && <time datetime={job.postedAt}>{age(job.postedAt, now)}</time>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <div id="ro-none" class="void ro-void" hidden>
+          <span class="void-mark" aria-hidden="true" />
+          <h3>No roles match.</h3>
+          <p><button class="link" type="button" id="ro-clear">Clear filters</button></p>
+        </div>
+      </>
+    ) : (
+      <div class="void ro-void">
+        <span class="void-mark" aria-hidden="true" />
+        <h3>Nothing open right now.</h3>
+        <p><a class="link" href="/roles/">See the other roles</a></p>
+      </div>
+    )
+  }
+</Base>
+
+<script>
+  import { setUpRoleList } from '../../scripts/roles.ts';
+  setUpRoleList();
+</script>
