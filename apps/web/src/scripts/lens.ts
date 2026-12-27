@@ -2,11 +2,16 @@
 // the pointer and magnifies whatever is under it, also halfway between two options: it carries a copy of the options,
 // drawn larger around its middle. More copies show only at its rim, where thick glass bends light most: at the sides
 // one drawn smaller, and above and below the larger one squeezed and upside down, as in a mirror.
+// Phones get a plain pill instead, which only glides.
 
 import { refit } from './glass.ts';
 import { holdToSlide } from './hold.ts';
+import { glider } from './motion.ts';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const phone = matchMedia('(max-width: 52rem), (pointer: coarse)');
+/** How long the plain pill glides, in milliseconds; also in global.css. */
+const GLIDE = 220;
 
 /** How much a held lens grows on each side, in pixels, and how much it magnifies. */
 const RISE = { x: 9, y: 7 };
@@ -71,8 +76,56 @@ interface Options {
   landFirst?: boolean;
 }
 
+function addPill(track: HTMLElement, { items, chosen, choose, landFirst }: Options): () => void {
+  const pill = glider(track, 'seg-lens is-plain');
+  /** Picked, but not chosen until the pill has landed on it. */
+  let landing: HTMLElement | null = null;
+  let timer = 0;
+  let holding = false;
+
+  function home() {
+    if (holding) return;
+    const item = landing ?? chosen();
+    // An unseen switch has no sizes yet, and is placed at once when it appears.
+    if (item && !item.offsetWidth) pill.reset();
+    else pill.to(item);
+  }
+  holdToSlide(track, {
+    items,
+    // A press alone moves nothing, since it may be the start of a scroll.
+    show(item, x) {
+      if (x === null) return;
+      holding = true;
+      pill.to(item);
+    },
+    restore() {
+      holding = false;
+      home();
+    },
+    choose(item) {
+      if (!landFirst || reduced.matches) return choose(item);
+      landing = item;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        landing = null;
+        choose(item);
+      }, GLIDE);
+    },
+  });
+  let width = 0;
+  new ResizeObserver(() => {
+    if (track.offsetWidth !== width) pill.reset();
+    width = track.offsetWidth;
+    home();
+  }).observe(track);
+  home();
+  return home;
+}
+
 /** Adds a lens to a switch. Returns what moves it to the chosen option, for changes made without the pointer. */
-export function addLens(track: HTMLElement, { items, chosen, choose, landFirst = false }: Options): () => void {
+export function addLens(track: HTMLElement, options: Options): () => void {
+  if (phone.matches) return addPill(track, options);
+  const { items, chosen, choose, landFirst = false } = options;
   const lens = document.createElement('span');
   lens.className = 'seg-lens';
   lens.setAttribute('aria-hidden', 'true');

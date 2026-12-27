@@ -1,14 +1,13 @@
-// The top menu (Jobs, Internships, Full-time, Companies). On the home page the first three switch the list in place
+// The top menu (Internships, Full-time, Companies). On the home page the first two switch the list in place
 // instead of reloading it, and an underline slides to the chosen link, as the type switch's lens does.
 // The underline follows the address, so it also moves when the reader uses the type switch below.
 
-type Key = 'jobs' | 'internship' | 'fulltime';
+type Key = 'internship' | 'fulltime';
 
 /** The menu entry an address belongs to, or null for pages the menu does not list, such as a role. */
 function keyOf(url: URL): Key | null {
   if (url.pathname !== '/') return null;
-  const type = url.searchParams.get('type');
-  return type === 'internship' || type === 'fulltime' ? type : 'jobs';
+  return url.searchParams.get('type') === 'fulltime' ? 'fulltime' : 'internship';
 }
 
 export function setUpNav() {
@@ -53,7 +52,7 @@ export function setUpNav() {
     // A new tab or window keeps the browser's own behaviour.
     if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const key = keyOf(new URL(link.href));
-    const radio = types.find((input) => input.value === (key === 'jobs' ? '' : key));
+    const radio = types.find((input) => input.value === key);
     if (!radio) return;
     event.preventDefault();
     radio.checked = true;

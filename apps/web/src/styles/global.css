@@ -599,6 +599,10 @@ svg { flex: none; }
    instead: larger in the middle, and bent at the rim, where the letters get a pink and a blue fringe. */
 .seg-lens.is-lifted { overflow: hidden; background: var(--lg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .seg-lens.is-off { visibility: hidden; }
+/* Phones: a plain pill behind the options. */
+.seg-lens.is-plain { top: 0; bottom: auto; z-index: -1; background: color-mix(in oklab, var(--ink) 14%, transparent); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.seg-lens.is-plain:not(.is-instant) { transition: translate 0.22s var(--ease-out), width 0.22s var(--ease-out); }
+.seg-lens.is-plain::after { display: none; }
 .lens-core, .lens-rim { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
 .lens-core { inset: 5px; background: var(--lg-solid); }
 .lens-core > .lens-copy { margin: -5px; }

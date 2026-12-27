@@ -12,16 +12,17 @@ interface Props {
   title: string;
   description: string;
   /** Marks the page in the top menu, and on phones in the bottom bar. */
-  current?: 'jobs' | 'internship' | 'fulltime' | 'companies' | 'applications' | 'about' | undefined;
+  current?: 'jobs' | 'companies' | 'applications' | 'about' | undefined;
   /** Asks search engines not to list the page. */
   noindex?: boolean;
 }
 
 const { title, description, current, noindex = false } = Astro.props;
 const checkedAt = siteData?.checkedAt;
+// The home page opens on internships.
+const currentLink = current === 'jobs' ? 'internship' : current;
 const nav = [
-  { key: 'jobs', href: '/', label: 'Jobs' },
-  { key: 'internship', href: '/?type=internship', label: 'Internships' },
+  { key: 'internship', href: '/', label: 'Internships' },
   { key: 'fulltime', href: '/?type=fulltime', label: 'Full-time' },
   { key: 'companies', href: '/companies/', label: 'Companies' },
   { key: 'applications', href: '/applications/', label: 'My applications' },
@@ -67,7 +68,7 @@ const nav = [
           <Wordmark />
         </a>
         <nav class="bar-nav" aria-label="Main">
-          {nav.map(({ key, href, label }) => <a href={href} data-key={key} aria-current={current === key ? 'page' : undefined}>{label}</a>)}
+          {nav.map(({ key, href, label }) => <a href={href} data-key={key} aria-current={currentLink === key ? 'page' : undefined}>{label}</a>)}
         </nav>
         <div class="bar-right">
           {
