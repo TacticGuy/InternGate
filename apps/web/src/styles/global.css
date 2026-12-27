@@ -19,7 +19,6 @@
   --ink-3: #8a8a93;
   /* Signals: new roles, stated pay, the live dot, focus. */
   --accent: #6ea8ff;
-  --new: #4ade80;
   /* The one filled button on any screen: Apply. */
   --cta: #4d8dff;
   --cta-hover: #6ea2ff;
@@ -47,7 +46,6 @@
   --ink-2: #4a5161;
   --ink-3: #646b7a;
   --accent: #1d4ed8;
-  --new: #16a34a;
   --cta: #1d4ed8;
   --cta-hover: #1a44bf;
   --cta-ink: #ffffff;
@@ -195,9 +193,6 @@ svg { flex: none; }
 .seg label > span { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; border-radius: var(--r-pill); color: var(--ink-2); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; transition: color 0.2s var(--ease-out), scale 0.34s var(--spring-press); }
 .seg label b { padding: 1px 7px; border-radius: var(--r-pill); background: color-mix(in oklab, var(--ink) 8%, transparent); color: var(--ink-3); font: 500 0.75rem var(--mono); font-variant-numeric: tabular-nums; transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out); }
 .seg label:hover span { color: var(--ink); }
-/* Something new here since the reader's last visit (lib/unseen.ts). */
-.new-dot { display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-radius: 50%; background: var(--new); vertical-align: 1px; }
-.seg .new-dot { position: absolute; top: 3px; right: 6px; margin: 0; }
 .seg input:checked + span { background: var(--pick); color: var(--pick-ink); }
 .seg input:checked + span b { background: color-mix(in oklab, var(--pick-ink) 16%, transparent); color: var(--pick-ink); }
 /* Before the script adds the lens, the choice already looks like it, so nothing changes shade as the page loads. */

@@ -130,7 +130,6 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
   import { setUpSegs, syncSegs } from '../scripts/seg.ts';
   import { CARDS, PAGE } from '../lib/board.ts';
   import { age } from '../lib/format.ts';
-  import { isNew, opened, roleId, show, visit, write, type Memory } from '../lib/unseen.ts';
 
   const form = document.querySelector<HTMLFormElement>('#filters')!;
   const list = document.querySelector<HTMLUListElement>('#jobs')!;
@@ -162,29 +161,7 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
   // Clicking a tab opens it even when it is empty.
   let clicked = false;
 
-  // Roles new to this reader get a green dot, as do the tabs that hold ones not shown yet (lib/unseen.ts).
-  const SEEN = 'seen-roles';
-  let memory: Memory | null = null;
   let slides: AnimationController | undefined;
-  const idOf = (row: HTMLLIElement) => roleId(row.dataset.slug!);
-  function remember() {
-    try {
-      if (memory) localStorage.setItem(SEEN, write(memory));
-    } catch {
-      // Storage is off or full: roles are then new for this page only.
-    }
-  }
-  /** Adds or removes the green dot at the end of a label. */
-  function dot(on: HTMLElement, wantedDot: boolean, label: string) {
-    const there = on.querySelector('.new-dot');
-    if (!wantedDot) return there?.remove();
-    if (there) return;
-    const mark = document.createElement('i');
-    mark.className = 'new-dot';
-    mark.title = label;
-    mark.append(Object.assign(document.createElement('span'), { className: 'sr-only', textContent: `, ${label}` }));
-    on.append(mark);
-  }
 
   async function loadCards() {
     state = 'loading';
@@ -215,14 +192,11 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
       return;
     }
     state = 'ready';
-    let stored: string | null = null;
     try {
-      stored = localStorage.getItem(SEEN);
+      // Left by an earlier version, which marked new roles.
+      localStorage.removeItem('seen-roles');
     } catch {}
-    memory = visit(stored, rows.map(idOf), Date.now());
-    for (const row of rows) dot(row.querySelector<HTMLElement>('.co')!, isNew(memory, idOf(row)), 'new since your last visit');
-    remember();
-    // New roles take their place at the top at once; sliding in would leave a gap while the page is being read.
+    // Sliding in would leave a gap while the page is being read.
     renderStill();
   }
   let page = Math.max(1, Number(new URLSearchParams(location.search).get('page')) || 1);
@@ -306,27 +280,6 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     syncSegs();
   }
 
-  /** Counts what is in the open tab as shown, and puts a dot on the tabs that hold new roles still to be shown. */
-  function markTabs(everywhere: HTMLLIElement[], found: HTMLLIElement[]) {
-    if (!memory) return;
-    if (show(memory, found.map(idOf))) remember();
-    const { unseen } = memory;
-    const left = everywhere.filter((row) => unseen.has(idOf(row)));
-    for (const input of fieldTabs)
-      dot(input.nextElementSibling as HTMLElement, left.some((row) => row.dataset.cat === input.value), 'has new roles');
-    // The other type of role, in any field. With both types shown, the field tabs say it already.
-    const type = chosen().get('type');
-    const params = chosen();
-    params.delete('type');
-    const both = type ? matching(params).filter((row) => unseen.has(idOf(row))) : [];
-    for (const input of form.querySelectorAll<HTMLInputElement>('#kind input'))
-      dot(
-        input.nextElementSibling as HTMLElement,
-        input.value !== '' && input.value !== type && both.some((row) => row.dataset.type === input.value),
-        'has new roles',
-      );
-  }
-
   // Typing redraws the list once the keys pause, and without sliding: cards still leaving for one letter would pile up
   // over the list of the next.
   const SLIDE = 260;
@@ -364,11 +317,7 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     const everywhere = matching(params);
     settleField(everywhere);
     params = chosen();
-    const inField = everywhere.filter((row) => row.dataset.cat === openField());
-    // What is new comes first, unless the reader asked for another order.
-    const found = params.get('sort')
-      ? inField
-      : [...inField.filter((row) => memory && isNew(memory, idOf(row))), ...inField.filter((row) => !memory || !isNew(memory, idOf(row)))];
+    const found = everywhere.filter((row) => row.dataset.cat === openField());
     const pages = Math.max(1, Math.ceil(found.length / PAGE));
     page = Math.min(page, pages);
     const shown = found.slice((page - 1) * PAGE, page * PAGE);
@@ -385,7 +334,6 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     none.hidden = found.length > 0;
     clear.hidden = !filtered;
     drawPager(pages);
-    markTabs(everywhere, found);
     for (const logo of logos?.querySelectorAll<HTMLElement>('[data-company]') ?? [])
       logo.classList.toggle('is-chosen', logo.dataset.company === params.get('company'));
 
@@ -518,14 +466,6 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     if (!link || !wide.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
     open(link.closest('li')!, link.getAttribute('href')!);
-  });
-  // Opening a role, here or on the employer's site, is what makes it no longer new.
-  list.addEventListener('click', (event) => {
-    const row = event.target instanceof Element && event.target.closest('a') && event.target.closest('li.row');
-    if (!(row instanceof HTMLLIElement) || !memory || !isNew(memory, idOf(row))) return;
-    opened(memory, idOf(row));
-    row.querySelector('.new-dot')?.remove();
-    remember();
   });
   // Starts fetching on hover, so the pane usually fills at once.
   list.addEventListener('pointerover', (event) => {
