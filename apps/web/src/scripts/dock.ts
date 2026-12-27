@@ -1,6 +1,8 @@
 // Phones only: the bottom bar (components/Dock.astro) and, on the board, the search and filter buttons that stand in
 // for the row of filters. The filters themselves are the same form on every screen; on a phone they sit in a sheet.
 
+import { addLinkLens } from './lens.ts';
+
 /** Sent by the board after each change (components/JobBoard.astro). */
 export interface Rendered {
   /** How many roles match. */
@@ -19,8 +21,10 @@ export function setUpDock() {
     history.back();
   });
 
+  const tabs = dock.querySelector<HTMLElement>('.dock-tabs');
+  if (tabs) addLinkLens(tabs);
   // The tab of the page being read goes to its top.
-  dock.querySelector('.dock-tabs')?.addEventListener('click', (event) => {
+  tabs?.addEventListener('click', (event) => {
     if (!(event.target as Element).closest('a[aria-current]')) return;
     event.preventDefault();
     toTop(0);

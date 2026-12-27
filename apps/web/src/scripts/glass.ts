@@ -113,15 +113,16 @@ function bender(lens: HTMLElement) {
 const benders = new WeakMap<Element, ReturnType<typeof bender>>();
 const known = new WeakSet<Element>();
 
+/** Draws the light on an element's rim for its size. A moving lens stretches the last one until it rests (lens.ts). */
+export function refit(element: HTMLElement) {
+  const w = element.offsetWidth;
+  const h = element.offsetHeight;
+  if (!known.has(element) || w < 4 || h < 4 || element.classList.contains('is-moving')) return;
+  element.style.setProperty('--lg-light', `url("${imageFor(w, h, 'light')}")`);
+  benders.get(element)?.(w, h);
+}
 const sizes = new ResizeObserver((entries) => {
-  for (const { target } of entries) {
-    const element = target as HTMLElement;
-    const w = element.offsetWidth;
-    const h = element.offsetHeight;
-    if (w < 4 || h < 4) continue;
-    element.style.setProperty('--lg-light', `url("${imageFor(w, h, 'light')}")`);
-    benders.get(element)?.(w, h);
-  }
+  for (const { target } of entries) refit(target as HTMLElement);
 });
 
 function polish(root: ParentNode) {

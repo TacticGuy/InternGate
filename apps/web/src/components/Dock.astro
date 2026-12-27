@@ -30,7 +30,7 @@ const single = Astro.slots.has('default');
     ) : (
       <nav class="dock-tabs" aria-label="Main">
         {places.map(({ key, href, label, icon }) => (
-          <a href={href} aria-current={current === key ? 'page' : undefined}>
+          <a href={href} aria-current={current === key ? 'page' : undefined} draggable="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
             <span>{label}</span>
           </a>

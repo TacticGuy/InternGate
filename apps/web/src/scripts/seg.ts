@@ -1,7 +1,7 @@
-// The type switch (All, Internships, Full-time): a lens slides under the chosen option on a spring,
-// instead of the highlight jumping. Each lens is a span the script adds; without it the CSS still marks the choice.
+// Switches between a few options, such as Software, Hardware and Misc, with a glass lens over the chosen one
+// (lens.ts). The script adds the lens; without it the CSS still marks the choice.
 
-import { holdToSlide } from './hold.ts';
+import { addLens } from './lens.ts';
 
 const segs: (() => void)[] = [];
 
@@ -10,27 +10,13 @@ export const syncSegs = () => segs.forEach((move) => move());
 
 export function setUpSegs(root: ParentNode = document) {
   for (const seg of root.querySelectorAll<HTMLElement>('[data-seg]')) {
-    const lens = document.createElement('span');
-    lens.className = 'seg-lens';
-    lens.setAttribute('aria-hidden', 'true');
-    seg.prepend(lens);
-
-    // The label, not its text: labels are placed against the switch, which pads its options by 3px.
-    // `translate`, not `transform`: it is not stretched by the lens's own scale while held.
-    const show = (label: HTMLElement) => {
-      lens.style.width = `${label.offsetWidth}px`;
-      lens.style.translate = `${label.offsetLeft - 3}px`;
-    };
-    const move = () => {
-      const chosen = seg.querySelector<HTMLInputElement>('input:checked')?.closest('label');
-      if (chosen) show(chosen);
-    };
-    holdToSlide(seg, { items: 'label', show, restore: move, choose: (label) => label.querySelector('input')?.click() });
+    const move = addLens(seg, {
+      items: 'label',
+      chosen: () => seg.querySelector<HTMLInputElement>('input:checked')?.closest('label'),
+      choose: (label) => label.querySelector('input')?.click(),
+      landFirst: true,
+    });
     seg.addEventListener('change', move);
-    new ResizeObserver(move).observe(seg);
-    move();
-    // Only animate after the first placement, so it does not slide in on load.
-    requestAnimationFrame(() => seg.classList.add('has-lens'));
     segs.push(move);
   }
 }

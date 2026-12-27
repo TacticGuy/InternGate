@@ -37,26 +37,8 @@ const pages = [
 </Base>
 
 <script>
-  import { holdToSlide } from '../scripts/hold.ts';
+  import { addLinkLens } from '../scripts/lens.ts';
 
-  // The same glass lens as the type switch on the home page (scripts/seg.ts), over links instead of options.
-  const tabs = document.querySelector<HTMLElement>('.doc-tabs')!;
-  const lens = document.createElement('span');
-  lens.className = 'seg-lens';
-  lens.setAttribute('aria-hidden', 'true');
-  tabs.prepend(lens);
-  const show = (tab: HTMLElement) => {
-    lens.style.width = `${tab.offsetWidth}px`;
-    lens.style.translate = `${tab.offsetLeft - 3}px`;
-  };
-  const restore = () => {
-    const current = tabs.querySelector<HTMLElement>('[aria-current]');
-    if (current) show(current);
-  };
-  holdToSlide(tabs, { items: 'a', show, restore, choose: (tab) => tab.click() });
-  new ResizeObserver(restore).observe(tabs);
-  // Going back can bring this page up as it was left, with the lens on the tab that was clicked.
-  addEventListener('pageshow', restore);
-  restore();
-  requestAnimationFrame(() => tabs.classList.add('has-lens'));
+  // The same glass lens as the switches on the home page, over links instead of options.
+  addLinkLens(document.querySelector<HTMLElement>('.doc-tabs')!);
 </script>
