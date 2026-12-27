@@ -32,44 +32,17 @@ const experienceQuote = stated?.value.min === job.minYears ? stated?.quote : und
 const others = atCompany - 1;
 const companyHref = `/?${new URLSearchParams({ company: job.company })}`;
 
-interface Fact {
-  name: string;
-  value: string | null;
-  quote?: string | undefined;
-}
-/** The strip under the title: what everyone checks first. */
-const strip: Fact[] = [
-  { name: 'Location', value: place(job) },
-  { name: 'Type', value: typeName(job) },
-  { name: 'Experience', value: experience(job) },
-  ...(read ? [{ name: job.type === 'internship' ? 'Stipend' : 'Pay', value: read.pay && pay(read.pay.value) }] : []),
-  { name: 'Posted', value: job.postedAt && day(job.postedAt) },
-];
-// Until the posting has been read, "Not stated" would be a guess, so these are left out.
-const requirements: Fact[] = read
-  ? [
-      { name: 'Experience', value: experience(job), quote: experienceQuote },
-      {
-        name: 'Graduation year',
-        value: read.graduationYears && read.graduationYears.value.join(', '),
-        quote: read.graduationYears?.quote,
-      },
-      { name: 'Degree', value: read.degrees && read.degrees.value.join(', '), quote: read.degrees?.quote },
-      {
-        name: 'Minimum CGPA',
-        value: read.minCgpa && `${read.minCgpa.value} out of 10`,
-        quote: read.minCgpa?.quote,
-      },
-      { name: 'Pay', value: read.pay && pay(read.pay.value), quote: read.pay?.quote },
-      { name: 'Apply by', value: read.deadline && day(read.deadline.value), quote: read.deadline?.quote },
-    ]
-  : [];
-const sections = [
-  { id: 'overview', label: 'Overview' },
-  ...(details && details.duties.length ? [{ id: 'responsibilities', label: 'Responsibilities' }] : []),
-  ...(read ? [{ id: 'requirements', label: 'Requirements' }] : []),
-  { id: 'apply', label: 'How to apply' },
-];
+/** Only what the posting states. Nothing is listed as missing. */
+const requirements = [
+  { name: 'Experience', value: experience(job), quote: experienceQuote },
+  { name: 'Graduation year', value: read?.graduationYears?.value.join(', '), quote: read?.graduationYears?.quote },
+  { name: 'Degree', value: read?.degrees?.value.join(', '), quote: read?.degrees?.quote },
+  { name: 'Minimum CGPA', value: read?.minCgpa && `${read.minCgpa.value} out of 10`, quote: read?.minCgpa?.quote },
+  { name: job.type === 'internship' ? 'Stipend' : 'Pay', value: read?.pay && pay(read.pay.value), quote: read?.pay?.quote },
+  { name: 'Apply by', value: read?.deadline && day(read.deadline.value), quote: read?.deadline?.quote },
+].filter(({ value }) => value);
+const where = job.cities.length || job.place ? place(job) : job.remote ? 'Remote' : null;
+const site = onLinkedIn(job.url) ? 'on LinkedIn' : 'on company site';
 ---
 <Base
   title={`${job.title} at ${job.company} | InternGate`}
@@ -84,38 +57,45 @@ const sections = [
 
   <article class="job" data-pane>
     <header class="job-head">
-      <div class="job-co">
-        <Crest company={job.company} size="large" />
-        <span class="co-name">{job.company}</span>
-        {others > 0 && <a class="co-more" href={companyHref}>{others} other open {others === 1 ? 'role' : 'roles'}</a>}
+      <Crest company={job.company} size="large" />
+      <div class="job-who">
+        <p class="job-co">
+          <span>{job.company}</span>
+          {others > 0 && <a href={companyHref}>{others} more {others === 1 ? 'role' : 'roles'}</a>}
+        </p>
+        <h1>{job.title}</h1>
       </div>
-      <h1>{job.title}</h1>
     </header>
 
-    <dl class="strip">
+    <ul class="job-meta">
       {
-        strip.map(({ name, value }) => (
-          <div>
-            <dt>{name}</dt>
-            <dd class:list={{ unstated: !value }}>{value ?? 'Not stated'}</dd>
-          </div>
-        ))
+        where && (
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+            {where}
+          </li>
+        )
       }
-    </dl>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM9 8.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v2.5M4 13h16" /></svg>
+        {typeName(job)}
+      </li>
+      {
+        job.postedAt && (
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3 2" /></svg>
+            Posted {day(job.postedAt)}
+          </li>
+        )
+      }
+    </ul>
     {
       details && details.skills.length > 0 && (
-        <div class="skills-line">
-          <h2>Skills</h2>
-          <ul class="chips">{details.skills.map((skill) => <li class="chip">{skill}</li>)}</ul>
-        </div>
+        <ul class="chips" aria-label="Skills">{details.skills.map((skill) => <li class="chip">{skill}</li>)}</ul>
       )
     }
 
     <div class="job-acts">
-      <a class="go big" href={job.url} data-apply target="_blank" rel="noopener noreferrer">
-        Apply<span class="sr-only"> on {applySite(job.url)} (opens in a new tab)</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-      </a>
       <button
         class="alt big save"
         type="button"
@@ -129,77 +109,47 @@ const sections = [
       >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-3.7-5 3.7z" /></svg><span>Save</span>
       </button>
-      {others > 0 && <a class="alt big" href={companyHref}>All roles at {job.company}</a>}
+      <a class="go big" href={job.url} data-apply target="_blank" rel="noopener noreferrer">
+        Apply <span class="go-site">{site}</span><span class="sr-only"> (opens in a new tab)</span>
+      </a>
     </div>
 
-    <nav class="tabs" aria-label="Sections">
-      {sections.map(({ id, label }) => <a href={`#${id}`}>{label}</a>)}
-    </nav>
-
-    <section id="overview" class="sec">
-      <h2>Overview</h2>
-      <div>
-        {
-          details ? (
-            <>
-              <p class="summary">{details.summary}</p>
-              <p class="note">
-                {read
-                  ? `Summarised by AI from ${job.company}'s posting. Words in quotation marks are the employer's own.`
-                  : `This summary comes from another job site, not from ${job.company}.`}{' '}
-                The posting itself is the source of truth, so check it before you apply.
-              </p>
-            </>
-          ) : (
-            <p class="summary">We have no summary for this role yet. The posting has whatever details they have given.</p>
-          )
-        }
-      </div>
+    <section class="sec">
+      <h2>Job description</h2>
+      <p>{details?.summary ?? 'We have no summary for this role yet. The posting has the details.'}</p>
     </section>
 
     {
       details && details.duties.length > 0 && (
-        <section id="responsibilities" class="sec">
-          <h2>Responsibilities</h2>
+        <section class="sec">
+          <h2>Key responsibilities</h2>
           <ul class="dots">{details.duties.map((duty) => <li>{duty}</li>)}</ul>
         </section>
       )
     }
 
     {
-      read && (
-        <section id="requirements" class="sec">
+      requirements.length > 0 && (
+        <section class="sec">
           <h2>Requirements</h2>
-          <div>
-            <dl class="reqs">
-              {requirements.map(({ name, value, quote }) => (
-                <div>
-                  <dt>{name}</dt>
-                  <dd class:list={{ unstated: !value }}>
-                    {value ?? 'Not stated'}
-                    {value && quote && <q>{quote}</q>}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p class="note">What the posting states about who can apply. Read the posting for its full list.</p>
-          </div>
+          <dl class="reqs">
+            {requirements.map(({ name, value, quote }) => (
+              <div>
+                <dt>{name}</dt>
+                <dd>
+                  {value}
+                  {quote && <q>{quote}</q>}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
       )
     }
 
-    <section id="apply" class="sec">
-      <h2>How to apply</h2>
-      <div>
-        <p>
-          {onLinkedIn(job.url) ? `Apply through ${job.company}'s posting on LinkedIn.` : `Apply on ${job.company}'s own site.`} InternGate links to the posting and never asks you for money or documents.
-        </p>
-        <a class="go" href={job.url} data-apply target="_blank" rel="noopener noreferrer">
-          Open the posting<span class="sr-only"> (opens in a new tab)</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
-        </a>
-      </div>
-    </section>
+    <p class="note src">
+      {details && (read ? 'This is an AI summary. ' : 'This summary comes from another job site. ')}<a href={job.url} data-apply target="_blank" rel="noopener noreferrer">Read the full posting</a> before you apply. It is the source of truth.
+    </p>
   </article>
   <a slot="dock" class="go dock-apply" href={job.url} data-apply target="_blank" rel="noopener noreferrer">
     Apply<span class="sr-only"> on {applySite(job.url)} (opens in a new tab)</span>

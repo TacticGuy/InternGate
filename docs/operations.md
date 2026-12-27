@@ -87,8 +87,8 @@ Run it by hand from Actions > Update jobs > Run workflow.
 
 ## Rules the code enforces
 
-- Pay, experience, degree, graduation year, CGPA and deadline are kept only with a quote found in the posting. Otherwise they are null and shown as "Not stated". A skill is kept only if the posting names it.
-- A role page says so when its posting has not been read yet. It never shows "Not stated" for pay or eligibility.
+- Pay, experience, degree, graduation year, CGPA and deadline are kept only with a quote found in the posting. Otherwise they are null and the role page leaves them out. A skill is kept only if the posting names it.
+- A role page says so when its posting has no summary yet.
 - A role whose stated deadline has passed is not listed.
 - A posting is read again only when its text, the prompt or the model changes.
 - A job's URL never changes once it is stored.

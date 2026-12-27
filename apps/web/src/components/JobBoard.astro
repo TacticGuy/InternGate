@@ -447,11 +447,13 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
       return;
     }
     const title = content.querySelector('h1')?.textContent?.trim() ?? document.title;
-    // The buttons end the row with the employer's logo and name.
+    // Share and full page end the row with the title. Save and Apply stay in reach at the bottom.
     const tools = paneTools(href, title);
-    const head = content.querySelector('.job-co');
+    const head = content.querySelector('.job-head');
     if (head) head.append(tools);
     else content.prepend(tools);
+    const acts = content.querySelector('.job-acts');
+    if (acts) content.append(acts);
     pane.replaceChildren(content);
     idle.hidden = true;
     pane.hidden = false;
