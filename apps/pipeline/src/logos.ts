@@ -54,7 +54,7 @@ interface Entry {
   rules?: number;
 }
 
-export interface Candidate {
+interface Candidate {
   url: string;
   /** Expected width in pixels; vector images count as large. */
   size: number;
@@ -259,7 +259,7 @@ export function findPageLogos(html: string, pageUrl: string, company: string): {
   };
 }
 
-export interface Logo {
+interface Logo {
   png: Buffer;
   /** The pixels of real detail across the image before resizing; vector images count as SIZE. */
   width: number;
@@ -372,7 +372,7 @@ async function realDetail(image: Buffer, wide: number, claimed: number): Promise
 }
 
 /** A 64-bit outline of an image: whether each of 8x8 cells is lighter than the next one along. */
-export async function outline(png: Buffer): Promise<string> {
+async function outline(png: Buffer): Promise<string> {
   const { data } = await sharp(png).greyscale().resize(9, 8, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
   let bits = '';
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits += data[y * 9 + x]! > data[y * 9 + x + 1]! + 2 ? '1' : '0';

@@ -1,11 +1,10 @@
 import { z } from 'zod';
 
 /** Apply links come from postings we do not control, so only web links are accepted. */
-export const webUrl = z.url({ protocol: /^https?$/ });
+const webUrl = z.url({ protocol: /^https?$/ });
 
 export const employmentType = z.enum(['internship', 'fulltime']);
-export const workMode = z.enum(['onsite', 'hybrid', 'remote']);
-export const jobStatus = z.enum(['open', 'closed']);
+const workMode = z.enum(['onsite', 'hybrid', 'remote']);
 export const atsType = z.enum(['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'workday', 'workable', 'zoho', 'keka', 'oracle', 'phenom', 'amazon', 'careers-page', 'feed']);
 
 /** What every connector returns: the posting as the employer wrote it, before filtering or AI. */
@@ -56,8 +55,6 @@ export const jobDetails = z.object({
 });
 
 export type EmploymentType = z.infer<typeof employmentType>;
-export type WorkMode = z.infer<typeof workMode>;
-export type JobStatus = z.infer<typeof jobStatus>;
 export type AtsType = z.infer<typeof atsType>;
 export type RawJob = z.infer<typeof rawJob>;
 export type JobDetails = z.infer<typeof jobDetails>;

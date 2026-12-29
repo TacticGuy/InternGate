@@ -52,7 +52,7 @@ export async function readDetails(): Promise<SavedDetails> {
 export const writeDetails = (details: SavedDetails) => writeFile(DETAILS, JSON.stringify(details));
 
 /** Postings the AI could not read, by `detailsKey`, with the number of runs that failed on each. */
-export type Failures = Record<string, number>;
+type Failures = Record<string, number>;
 const FAILURES = new URL('failures.json', OUT);
 /** A posting that failed on this many runs is skipped until it changes, so it cannot use up every run. */
 export const GIVE_UP_AFTER = 6;
@@ -134,7 +134,7 @@ export const toSiteData = (
 });
 
 /** How much smaller the site may get in one run before it is held back. Sites rarely lose this many roles in a day. */
-export const MOST_LOST = 0.3;
+const MOST_LOST = 0.3;
 
 /** Why the site should not be published, or null when it looks sound. `last` is the count last published. */
 export function publishProblem(site: SiteData, last: number | null): string | null {

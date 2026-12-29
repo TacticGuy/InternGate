@@ -16,7 +16,7 @@ const explanation = z.object({
   duties: z.array(z.string()),
   skills: z.array(z.string()),
 });
-export type Explanation = z.infer<typeof explanation>;
+type Explanation = z.infer<typeof explanation>;
 
 const texts = z.array(z.string().trim().min(1)).nullish().catch(null);
 const entry = z.object({

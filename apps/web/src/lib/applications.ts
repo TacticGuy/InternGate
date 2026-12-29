@@ -138,7 +138,7 @@ export function moved(item: Application, stage: Stage, today: string): Applicati
   return next;
 }
 
-export interface Due {
+interface Due {
   item: Application;
   what: 'deadline' | 'interview';
   day: string;

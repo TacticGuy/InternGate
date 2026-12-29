@@ -32,7 +32,7 @@ const answerFormat = zodOutputFormat(jobDetails);
 /** For models that are shown the answer's shape instead of being held to it. */
 const SYSTEM_WITH_SHAPE = `${SYSTEM}\n\nAnswer with JSON that fits this schema:\n${JSON.stringify(answerFormat.schema)}`;
 
-export interface Reader {
+interface Reader {
   model: string;
   /** How many postings to read side by side. */
   atOnce: number;

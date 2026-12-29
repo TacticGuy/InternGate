@@ -68,7 +68,7 @@ export function parseSitemap(xml: string): { url: string; listing: Listing }[] {
   });
 }
 
-export function parsePages(pages: { url: string; html: string | null }[]): Board {
+function parsePages(pages: { url: string; html: string | null }[]): Board {
   const board = readPostings(pages, (page) => {
     const { url, html } = page as (typeof pages)[number];
     const data = html?.match(/<script[^>]*application\/ld\+json[^>]*>([^]*?)<\/script>/)?.[1];

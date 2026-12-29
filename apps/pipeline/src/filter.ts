@@ -9,7 +9,7 @@ export type Rejection =
   | 'not-fulltime'
   | 'too-old';
 
-export type Verdict =
+type Verdict =
   | { keep: true; employmentType: EmploymentType; minYears: number | null }
   | { keep: false; reason: Rejection };
 

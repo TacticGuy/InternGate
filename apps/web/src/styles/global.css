@@ -334,7 +334,6 @@ svg { flex: none; }
 .go:active, .alt:active { scale: 0.97; }
 .go svg, .alt svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: translate 0.34s var(--spring-press); }
 .go:hover svg { translate: 2px -2px; }
-.job-acts .go:hover svg, .plain .go:hover svg { translate: 3px 0; }
 .go.big, .alt.big { height: 44px; padding: 0 24px; font-size: 0.9375rem; }
 
 /* Pages of the list, after beUI's pagination: quiet round numbers, and a solid pill that glides to the page
