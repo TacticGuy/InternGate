@@ -304,6 +304,27 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     typing = window.setTimeout(renderStill, Math.max(PAUSE, slidAt + SLIDE + 60 - performance.now()));
   }
 
+  // The filters stay in view on wide screens (global.css), so they can be used from far down the list.
+  const isStuck = () => getComputedStyle(form).position === 'sticky';
+  const under = document.querySelector<HTMLElement>('.feed-bar')!;
+  const measured = new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--tools-h', `${form.offsetHeight}px`);
+    document.documentElement.style.setProperty('--under-h', `${under.offsetHeight}px`);
+  });
+  measured.observe(form);
+  measured.observe(under);
+  const isPastStart = () => isStuck() && list.getBoundingClientRect().top - parseFloat(getComputedStyle(list).scrollMarginTop) < -1;
+  /** Goes back to the first role, when the reader is past it. */
+  function toStart(behavior: ScrollBehavior = 'instant') {
+    if (isPastStart()) list.scrollIntoView({ behavior, block: 'start' });
+  }
+  /** Draws other roles and shows them from the first. AutoAnimate would put the page back where it was scrolled to. */
+  function renderFromStart(behavior?: ScrollBehavior) {
+    if (!isPastStart()) return render();
+    renderStill();
+    toStart(behavior);
+  }
+
   let shownCount = '';
   function render() {
     clearTimeout(typing);
@@ -483,8 +504,10 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>('button[data-page]');
     if (!button || button.disabled) return;
     page = Number(button.dataset.page);
+    const behavior = reduced.matches ? 'instant' : 'smooth';
+    if (isStuck()) return renderFromStart(behavior);
     render();
-    count.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'center' });
+    count.scrollIntoView({ behavior, block: 'center' });
   });
 
   holdToSlide(pager, { items: '.pg-n', show: (item) => pill.to(item), restore: pillHome, choose: (item) => item.click() });
@@ -493,7 +516,7 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     tabs.wanted = tabs.open();
     tabs.clicked = true;
     page = 1;
-    render();
+    renderFromStart();
   }
   form.addEventListener('input', (event) => {
     // Typing in a menu's own search box only narrows that menu.
@@ -501,8 +524,10 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     if (event.target instanceof Element && kind.row.contains(event.target)) return openTab(kind);
     kind.clicked = field.clicked = false;
     page = 1;
-    if (event.target instanceof HTMLInputElement && event.target.name === 'q') renderSoon();
-    else render();
+    if (event.target instanceof HTMLInputElement && event.target.name === 'q') {
+      renderSoon();
+      toStart();
+    } else renderFromStart();
   });
   // Outside the form's own element, so its events do not pass through it.
   field.row.addEventListener('input', () => openTab(field));
@@ -535,8 +560,8 @@ const categoryNames: Record<Category, { label: string; title?: string }> = {
     syncPicks();
     syncSegs();
     page = 1;
-    render();
-    form.querySelector<HTMLInputElement>('[name=q]')!.focus();
+    renderFromStart();
+    form.querySelector<HTMLInputElement>('[name=q]')!.focus({ preventScroll: true });
   });
 
   setUpPicks(form);

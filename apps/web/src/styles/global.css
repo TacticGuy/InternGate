@@ -141,8 +141,8 @@ svg { flex: none; }
 .bar-nav.is-ready .bar-nav-line { transition: transform 0.47s var(--spring-layout), width 0.47s var(--spring-layout), opacity 0.2s; }
 .bar-right { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
 .updated { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink-2); font-size: 0.8125rem; white-space: nowrap; }
-.pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 60%, transparent); animation: pulse 2.4s ease-out infinite; }
-@keyframes pulse { 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
+.pulse { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #2f7dff; box-shadow: 0 0 8px 1px rgb(47 125 255 / 0.7); animation: blink 1.6s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.15; } }
 .icon-btn { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--fill); color: var(--ink); cursor: pointer; transition: background 0.15s var(--ease-out), scale 0.34s var(--spring-press); }
 .icon-btn:hover { background: var(--fill-hover); }
 .icon-btn:active { scale: 0.94; }
@@ -730,6 +730,25 @@ a.co-cell:focus-visible { outline-offset: -3px; border-radius: var(--r-card); }
 }
 
 /* ---- Smaller screens -------------------------------------------------- */
+/* The filters and the row under them stay in view while the list scrolls, below the header. --tools-h and
+   --under-h are the heights of the two, measured in components/JobBoard.astro. Low windows keep the room for the roles. */
+@media (min-width: 52.01rem) and (min-height: 34rem) {
+  :root { --stuck: calc(var(--bar-h) + var(--tools-h, 69px)); }
+  /* Otherwise the page would jump to move the search box, which is already in view, out from under the header. */
+  html:has(#filters) { scroll-padding-top: 0; }
+  /* Solid, or the cards that went under the filters would show again behind the menu. */
+  html:has(#filters) .bar { background: var(--bg-2); }
+  .lede { padding-bottom: calc(1.9rem - 10px); }
+  .tools { position: sticky; top: var(--bar-h); z-index: 45; padding: 10px 0; }
+  .feed-bar { position: sticky; top: var(--stuck); z-index: 30; margin: -10px 0 0; padding: 10px 0; }
+  /* Reaches past the sides, so that no edge of a card shows beside it. */
+  .tools::before, .feed-bar::before { content: ''; position: absolute; inset: 0 -6px; z-index: -1; background: var(--bg); }
+  .tools::before { inset: 0 calc(50% - 50vw); }
+  /* Level with the cards beside it, before and after scrolling. */
+  .board .pane-col { top: calc(var(--stuck) + var(--under-h, 58px)); margin-top: calc(var(--under-h, 58px) - 10px); }
+  .board .pane { max-height: calc(100vh - var(--stuck) - var(--under-h, 58px) - 16px); }
+  #jobs, .row :is(a, button) { scroll-margin-top: calc(var(--stuck) + var(--under-h, 58px)); }
+}
 @media (max-width: 67.99rem) {
   .board { grid-template-columns: minmax(0, 1fr); }
   .pane-col { display: none; }

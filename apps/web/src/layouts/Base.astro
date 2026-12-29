@@ -75,7 +75,8 @@ const nav = [
             checkedAt && (
               <p class="updated">
                 <span class="pulse" aria-hidden="true" />
-                Updated <time datetime={checkedAt} data-ago>{day(checkedAt)}</time>
+                {/* Filled in by public/theme.js before it is drawn. */}
+                <span>Updated <time-ago datetime={checkedAt} /><noscript>{day(checkedAt)}</noscript></span>
               </p>
             )
           }
@@ -130,10 +131,6 @@ const nav = [
 
       // Pages are built a few times a day, so ages are brought up to date in the reader's browser.
       const now = Date.now();
-      for (const time of document.querySelectorAll<HTMLTimeElement>('time[data-ago]')) {
-        const text = age(time.dateTime, now);
-        time.textContent = text === 'Just now' ? 'just now' : `${text} ago`;
-      }
       for (const time of document.querySelectorAll<HTMLTimeElement>('time[data-age]')) time.textContent = age(time.dateTime, now);
     </script>
     {

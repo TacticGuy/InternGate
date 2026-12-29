@@ -37,6 +37,32 @@
     for (const name of skips) addEventListener(name, end, { passive: true });
   }
 
+  // "25min ago" in the header. The page is built hours before it is read, so the time is worked out here, as the
+  // browser reaches the element: a script that ran any later would show the date first.
+  const ago = (date) => {
+    const minutes = Math.floor((Date.now() - Date.parse(date)) / 60000);
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes}min ago`;
+    if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}hr ago`;
+    const days = Math.floor(minutes / (24 * 60));
+    return `${days} ${days === 1 ? 'day' : 'days'} ago`;
+  };
+  customElements.define(
+    'time-ago',
+    class extends HTMLElement {
+      connectedCallback() {
+        const show = () => {
+          const text = ago(this.getAttribute('datetime'));
+          if (this.textContent !== text) this.textContent = text;
+        };
+        show();
+        // Stays right while the page is open, and when the reader comes back to it.
+        setInterval(show, 20000);
+        document.addEventListener('visibilitychange', show);
+      }
+    },
+  );
+
   const LENGTH = 520;
 
   // Quick clicks on the button count as double clicks, which would select the text beside it.
