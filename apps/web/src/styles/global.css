@@ -696,7 +696,10 @@ a.co-cell:focus-visible { outline-offset: -3px; border-radius: var(--r-card); }
 /* The city menu is fixed to the screen, which a blur on the bar itself would break, so the blur is a layer behind it. */
 .ro-tools { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ro-tools::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in oklab, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
-.ro-tools .find { flex-basis: 340px; }
+.ro-tools .find { flex-basis: 340px; min-width: 0; }
+.ro-tools .find input { min-width: 0; }
+.ro-tools .seg { flex: none; }
+@media (max-width: 62rem) { .ro-tools .co-count { display: none; } }
 .ro-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin: 0; padding: 1.25rem 0 4rem; list-style: none; }
 .ro-grid[hidden] { display: none; }
 .ro-grid li { display: grid; }
@@ -743,7 +746,8 @@ a.co-cell:focus-visible { outline-offset: -3px; border-radius: var(--r-card); }
   .feed-bar { position: sticky; top: var(--stuck); z-index: 30; margin: -10px 0 0; padding: 10px 0; }
   /* Reaches past the sides, so that no edge of a card shows beside it. */
   .tools::before, .feed-bar::before { content: ''; position: absolute; inset: 0 -6px; z-index: -1; background: var(--bg); }
-  .tools::before { inset: 0 calc(50% - 50vw); }
+  /* Across the whole window. A shadow, because anything wider than the page would let it scroll sideways. */
+  .tools::before { inset: 0; box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
   /* Level with the cards beside it, before and after scrolling. */
   .board .pane-col { top: calc(var(--stuck) + var(--under-h, 58px)); margin-top: calc(var(--under-h, 58px) - 10px); }
   .board .pane { max-height: calc(100vh - var(--stuck) - var(--under-h, 58px) - 16px); }
