@@ -1,6 +1,6 @@
 /* InternGate
    Flat and crisp, after beUI (beui.dev): neutral surfaces, hairline borders, every control a filled pill, and one
-   blue accent kept for the main action and for signals. Motion is short ease-outs and springs, never decoration.
+   marigold accent kept for the main action and for signals. Motion is short ease-outs and springs, never decoration.
    Dark by default, with a light theme the reader can pick. */
 
 :root,
@@ -18,11 +18,13 @@
   --ink-2: #ababb2;
   --ink-3: #8a8a93;
   /* Signals: new roles, stated pay, the live dot, focus. */
-  --accent: #6ea8ff;
+  --accent: #ffb224;
+  /* Small dots. */
+  --dot: #ffb224;
   /* The one filled button on any screen: Apply. */
-  --cta: #4d8dff;
-  --cta-hover: #6ea2ff;
-  --cta-ink: #04112a;
+  --cta: #ffb224;
+  --cta-hover: #ffc352;
+  --cta-ink: #1f1400;
   --pick: #f5f5f6;
   --pick-ink: #000000;
   /* Filled controls: buttons, menus' buttons, the search box, the switch's track. */
@@ -45,10 +47,12 @@
   --ink-15: #232833;
   --ink-2: #4a5161;
   --ink-3: #646b7a;
-  --accent: #1d4ed8;
-  --cta: #1d4ed8;
-  --cta-hover: #1a44bf;
-  --cta-ink: #ffffff;
+  /* Marigold can't be read as text on white, so text and outlines take a deep amber, and dots a darker marigold. */
+  --accent: #8a5700;
+  --dot: #f09a00;
+  --cta: #ffb224;
+  --cta-hover: #f5a30a;
+  --cta-ink: #1f1400;
   --pick: #0a0c11;
   --pick-ink: #ffffff;
   --fill: #f0f0f2;
@@ -128,7 +132,7 @@ svg { flex: none; }
 .wordmark { width: 120px; height: 27px; }
 .wordmark path { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 .wordmark path { stroke-width: 7.6; }
-.wordmark circle { fill: var(--cta); }
+.wordmark circle { fill: var(--dot); }
 .bar-nav { display: flex; gap: 1.25rem; }
 .bar-nav a { position: relative; padding: 0.35rem 0; color: var(--ink-2); font-size: 0.875rem; font-weight: 500; text-decoration: none; transition: color 0.16s; }
 .bar-nav a:hover, .bar-nav a[aria-current='page'] { color: var(--ink); }
@@ -141,7 +145,7 @@ svg { flex: none; }
 .bar-nav.is-ready .bar-nav-line { transition: transform 0.47s var(--spring-layout), width 0.47s var(--spring-layout), opacity 0.2s; }
 .bar-right { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
 .updated { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink-2); font-size: 0.8125rem; white-space: nowrap; }
-.pulse { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #2f7dff; box-shadow: 0 0 8px 1px rgb(47 125 255 / 0.7); animation: blink 1.6s ease-in-out infinite; }
+.pulse { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--dot) 70%, transparent); animation: blink 1.6s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: 0.15; } }
 .icon-btn { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--fill); color: var(--ink); cursor: pointer; transition: background 0.15s var(--ease-out), scale 0.34s var(--spring-press); }
 .icon-btn:hover { background: var(--fill-hover); }
@@ -303,14 +307,14 @@ svg { flex: none; }
 .crest.has-logo { position: relative; overflow: hidden; background: #fff; }
 .crest.has-logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .crest.has-logo::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06); pointer-events: none; }
-.tone-0 { background: color-mix(in oklab, #4d8dff 20%, var(--card-2)); color: color-mix(in oklab, #4d8dff 70%, var(--ink)); }
-.tone-1 { background: color-mix(in oklab, #22c3a6 18%, var(--card-2)); color: color-mix(in oklab, #22c3a6 70%, var(--ink)); }
-.tone-2 { background: color-mix(in oklab, #a78bfa 20%, var(--card-2)); color: color-mix(in oklab, #a78bfa 70%, var(--ink)); }
-.tone-3 { background: color-mix(in oklab, #f59e0b 18%, var(--card-2)); color: color-mix(in oklab, #f59e0b 65%, var(--ink)); }
-.tone-4 { background: color-mix(in oklab, #38bdf8 18%, var(--card-2)); color: color-mix(in oklab, #38bdf8 70%, var(--ink)); }
-.tone-5 { background: color-mix(in oklab, #f472b6 18%, var(--card-2)); color: color-mix(in oklab, #f472b6 65%, var(--ink)); }
+.tone-0 { background: color-mix(in oklab, #ffb224 20%, var(--card-2)); color: color-mix(in oklab, #ffb224 70%, var(--ink)); }
+.tone-1 { background: color-mix(in oklab, #ff9d5c 18%, var(--card-2)); color: color-mix(in oklab, #ff9d5c 70%, var(--ink)); }
+.tone-2 { background: color-mix(in oklab, #ffd166 20%, var(--card-2)); color: color-mix(in oklab, #ffd166 70%, var(--ink)); }
+.tone-3 { background: color-mix(in oklab, #e8a87c 18%, var(--card-2)); color: color-mix(in oklab, #e8a87c 65%, var(--ink)); }
+.tone-4 { background: color-mix(in oklab, #ffc48a 18%, var(--card-2)); color: color-mix(in oklab, #ffc48a 70%, var(--ink)); }
+.tone-5 { background: color-mix(in oklab, #e6c229 18%, var(--card-2)); color: color-mix(in oklab, #e6c229 65%, var(--ink)); }
 
-/* Buttons, after beUI's: flat filled pills that press in on a spring. The blue one is the main action, and its
+/* Buttons, after beUI's: flat filled pills that press in on a spring. The marigold one is the main action, and its
    arrow nudges out on hover. */
 .go, .alt {
   display: inline-flex;
@@ -373,7 +377,7 @@ svg { flex: none; }
 .void-mark { position: relative; display: block; width: 46px; height: 46px; margin: 0 auto 20px; border: 1px solid var(--rule-2); border-radius: 50%; }
 .void-mark::after { content: ''; position: absolute; inset: 12px; border: 1px solid var(--rule-2); border-radius: 50%; }
 
-/* A radar: rings spread from a blue dot and fade, one after another. The delays are negative so that it is
+/* A radar: rings spread from a marigold dot and fade, one after another. The delays are negative so that it is
    already running when the page opens. */
 .radar { position: relative; display: block; width: 88px; height: 88px; margin: 0 auto 20px; }
 .radar::after { content: ''; position: absolute; inset: 0; width: 6px; height: 6px; margin: auto; border-radius: 50%; background: var(--accent); }
@@ -534,7 +538,7 @@ svg { flex: none; }
   --lg-edge: linear-gradient(140deg, rgb(255 255 255 / 0.95), rgb(10 12 17 / 0.1) 34%, rgb(10 12 17 / 0.1) 62%, rgb(10 12 17 / 0.2));
   --lg-shadow: 0 8px 18px -10px rgb(15 23 42 / 0.35), 0 1px 4px rgb(15 23 42 / 0.12);
   --lg-light-o: 0.9;
-  --gloss: 29 78 216;
+  --gloss: 240 154 0;
   --gloss-top: 0.02;
   --gloss-edge: 1;
   --gloss-glow: 0.075;
@@ -577,7 +581,7 @@ svg { flex: none; }
 .find { color: var(--ink-3); }
 .find:is(:hover, :focus-within) { background: var(--lg-fill-hover); --lg-glow: 0.35; }
 
-/* The main action is blue glass. */
+/* The main action is marigold glass. */
 .go { --lg-fill-hover: var(--cta-hover); background: color-mix(in srgb, var(--cta) 94%, transparent); color: var(--cta-ink); --lg-edge: linear-gradient(140deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.12) 34%, rgb(255 255 255 / 0.12) 62%, rgb(255 255 255 / 0.4)); --lg-light-o: 0.85; }
 .pick.is-set .pick-btn { --lg-fill-hover: color-mix(in srgb, var(--accent) 28%, transparent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
 
@@ -591,11 +595,11 @@ svg { flex: none; }
 }
 .pg-pill:not(.is-instant) { transition: translate 0.47s var(--spring-layout), width 0.47s var(--spring-layout), scale 0.6s var(--lg-press); }
 .seg, .pager, .go, .alt, .icon-btn, .pane-tool, .pick-btn { -webkit-user-select: none; user-select: none; }
-/* Sideways drags belong to the switch, or phones would scroll and drop the hold. No blue flash or menu on touch. */
+/* Sideways drags belong to the switch, or phones would scroll and drop the hold. No highlight flash or menu on touch. */
 .seg, .pager, .dock-tabs { touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 .seg :is(label, input, a), .pager button, .dock-tabs a { touch-action: inherit; -webkit-tap-highlight-color: transparent; }
 /* Held, a lens rises out of its track. Its solid fill hides the options under it, and its copies of them show
-   instead: larger in the middle, and bent at the rim, where the letters get a pink and a blue fringe. */
+   instead: larger in the middle, and bent at the rim, where the letters get an orange and a yellow fringe. */
 .seg-lens.is-lifted { overflow: hidden; background: var(--lg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .seg-lens.is-off { visibility: hidden; }
 /* Phones: a plain pill behind the options. */
@@ -605,10 +609,10 @@ svg { flex: none; }
 .lens-core, .lens-rim { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
 .lens-core { inset: 5px; background: var(--lg-solid); }
 .lens-core > .lens-copy { margin: -5px; }
-.lens-rim { filter: saturate(1.5) drop-shadow(-1.8px 0 0 rgb(255 50 100 / 0.7)) drop-shadow(1.8px 0 0 rgb(50 150 255 / 0.75)); }
+.lens-rim { filter: saturate(1.5) drop-shadow(-1.8px 0 0 rgb(255 120 40 / 0.7)) drop-shadow(1.8px 0 0 rgb(255 205 60 / 0.75)); }
 .lens-top, .lens-bottom { position: absolute; inset-inline: 0; height: 5px; overflow: hidden; clip-path: inset(0 var(--cap, 50%)); opacity: calc(0.8 * var(--up, 0)); }
-.lens-top { top: 0; filter: drop-shadow(0 -1.2px 0 rgb(255 50 100 / 0.5)) drop-shadow(0 1.2px 0 rgb(50 150 255 / 0.7)); }
-.lens-bottom { bottom: 0; filter: drop-shadow(0 1.2px 0 rgb(255 50 100 / 0.5)) drop-shadow(0 -1.2px 0 rgb(50 150 255 / 0.7)); }
+.lens-top { top: 0; filter: drop-shadow(0 -1.2px 0 rgb(255 120 40 / 0.5)) drop-shadow(0 1.2px 0 rgb(255 205 60 / 0.7)); }
+.lens-bottom { bottom: 0; filter: drop-shadow(0 1.2px 0 rgb(255 120 40 / 0.5)) drop-shadow(0 -1.2px 0 rgb(255 205 60 / 0.7)); }
 .lens-copy { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .lens-item { position: absolute; color: var(--ink); }
 .lens-item b { background: color-mix(in oklab, var(--ink) 12%, transparent); }
@@ -824,7 +828,7 @@ a.co-cell:focus-visible { outline-offset: -3px; border-radius: var(--r-card); }
 .is-soon .ap-date { border-color: color-mix(in oklab, var(--accent) 60%, transparent); }
 .is-soon .ap-date b, span.is-soon { color: var(--accent); }
 
-/* Each group has a shade: blue for what moves, down to dim for what is closed. */
+/* Each group has a shade: marigold for what moves, down to dim for what is closed. */
 [data-group='moving'] { --shade: var(--cta); }
 [data-group='waiting'] { --shade: color-mix(in oklab, var(--cta) 45%, var(--ink-2)); }
 [data-group='saved'] { --shade: var(--ink-3); }

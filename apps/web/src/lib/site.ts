@@ -30,7 +30,7 @@ export const ABOUT_SITE = {
       '@id': `${HOME}#organization`,
       url: HOME,
       name: 'InternGate',
-      logo: `${HOME}logo-512.png`,
+      logo: `${HOME}logo-512.png?v=3`,
       email: CONTACT_EMAIL,
       description: 'InternGate runs interngate.in, a free job board for engineering internships and entry-level jobs in India.',
       disambiguatingDescription: 'The online job board at interngate.in. Not connected to other organisations with the same name.',
