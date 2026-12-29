@@ -23,11 +23,12 @@
 ## About
 
 InternGate gathers engineering roles for students and recent graduates, so they don't have to check hundreds of careers
-pages. It lists over 2,500 roles from more than 700 employers, and every role links to the employer's site or its
+pages. It lists over 3,000 roles from more than 750 employers, and every role links to the employer's site or its
 LinkedIn posting.
 
 - **Made for early careers.** Internships, and full-time roles that ask for less than three years of experience.
-- **Easy to narrow down.** Search, and filter by company, city, experience, work mode and field.
+- **Easy to narrow down.** Search, browse by role or company, and filter by city, experience, work mode and field.
+- **Track your applications.** Save roles and note how far each application has got. It all stays in your browser.
 - **Kept fresh.** Listings are collected again every two hours, and closed roles drop off.
 - **Summaries with evidence.** AI sums up each posting. Pay, eligibility and deadlines appear only with a matching quote
   from the posting.
