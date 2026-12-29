@@ -76,12 +76,13 @@ export function explainer(explanations: Explanation[]) {
 }
 
 const COMPANY_FORM = /\b(india|private|pvt|limited|ltd|inc|llc|corporation|technologies|laboratories)\b/g;
-const plain = (text: string) => text.toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{N}+#]+/gu, ' ').trim();
-const titleKey = (company: string, title: string, city: string) =>
-  [plain(company).replace(COMPANY_FORM, '').replace(/\s+/g, ''), plain(title), city].join('|');
+export const plain = (text: string) => text.toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{N}+#]+/gu, ' ').trim();
+/** A company's name without "India", "Pvt Ltd" and the like, so that two spellings of it match. */
+export const plainCompany = (company: string) => plain(company).replace(COMPANY_FORM, '').replace(/\s+/g, '');
+const titleKey = (company: string, title: string, city: string) => [plainCompany(company), plain(title), city].join('|');
 
 /** Only parameters that name the job are kept. Null when the address names no job, such as a careers home page. */
-function address(text: string): string | null {
+export function address(text: string): string | null {
   if (!URL.canParse(text)) return null;
   const { hostname, pathname, searchParams } = new URL(text);
   const id = [...searchParams].filter(([key]) => /^(gh_jid|jobid|job_?id|jid|req_?id|id|jk)$/i.test(key)).map(([, value]) => value);

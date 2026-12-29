@@ -13,7 +13,12 @@ const DETAILS = new URL('details.json', OUT);
 export const SITE_DATA = new URL('../../web/src/data/jobs.json', import.meta.url);
 
 /** `fetchedAt` is when the board was last read in full; older copies lack it. */
-export type BoardResult = Employer & Board & { error?: string; fetchedAt?: string };
+export type BoardResult = Employer & Board & {
+  error?: string;
+  fetchedAt?: string;
+  /** Roles from the job file that the employer's own board lacks (see fill.ts). */
+  filled?: boolean;
+};
 
 /** How long a board that cannot be read keeps showing its last good copy. After that its roles are taken down. */
 export const KEEP_FAILED_DAYS = 3;
@@ -78,7 +83,7 @@ export function pickListings(
   const picked = new Map<string, { job: RawJob; listing: SiteListing }>();
   for (const board of boards) {
     for (const job of board.jobs) {
-      const verdict = judge(job);
+      const verdict = judge(job, undefined, board.ats === 'feed');
       if (!verdict.keep) continue;
 
       const read = savedReading(details, job);

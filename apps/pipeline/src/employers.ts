@@ -20,7 +20,7 @@ export interface Employer {
 
 /**
  * Each board was confirmed to belong to the named employer by its own postings.
- * A role from an employer that is not here is never listed.
+ * The one exception is a new company in the job file whose postings are on its own careers site (see feed.ts).
  */
 export const employers: Employer[] = [
   { name: '100ms', ats: 'lever', token: '100ms', website: '100ms.ai' },
@@ -188,6 +188,7 @@ export const employers: Employer[] = [
   { name: 'Chainguard', ats: 'greenhouse', token: 'chainguard', website: 'chainguard.dev' },
   { name: 'Chalhoub Group', ats: 'feed', token: 'Chalhoub Group', website: 'chalhoubgroup.com' },
   { name: 'Charles Schwab', ats: 'feed', token: 'Charles Schwab India', website: 'schwab.com' },
+  { name: 'Chegg', ats: 'feed', token: 'Chegg India', website: 'chegg.com' },
   { name: 'Ciklum', ats: 'oracle', token: 'ialmme.fa.ocs.oraclecloud.com/CX', website: 'ciklum.com' },
   { name: 'Cin7', ats: 'lever', token: 'cin7', website: 'cin7.com' },
   { name: 'Cisco', ats: 'phenom', token: 'careers.cisco.com/global/en', website: 'cisco.com', logo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Cisco%20logo%20blue%202016.svg?width=500' },
@@ -214,7 +215,9 @@ export const employers: Employer[] = [
   { name: 'Coherent', ats: 'oracle', token: 'hcwp.fa.us2.oraclecloud.com/CX_8001', website: 'coherent.com' },
   { name: 'Coinbase', ats: 'greenhouse', token: 'coinbase', website: 'coinbase.com' },
   { name: 'CoinSwitch', ats: 'keka', token: 'peepalco', website: 'coinswitch.co' },
+  { name: 'Colgate-Palmolive', ats: 'feed', token: 'Colgate-Palmolive', website: 'colgatepalmolive.com' },
   { name: 'Collegedunia', ats: 'feed', token: 'Collegedunia', website: 'collegedunia.com' },
+  { name: 'Columbia Sportswear', ats: 'feed', token: 'Columbia Sportswear Company', website: 'columbia.com' },
   { name: 'Comcast', ats: 'careers-page', token: 'jobs.comcast.com/sitemap.xml', website: 'comcast.com', logo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Comcast.svg?width=500' },
   { name: 'CommerceIQ', ats: 'greenhouse', token: 'commerceiq', website: 'commerceiq.ai' },
   { name: 'Commure', ats: 'ashby', token: 'commure', website: 'commure.com' },
@@ -366,6 +369,7 @@ export const employers: Employer[] = [
   { name: 'Freshworks', ats: 'smartrecruiters', token: 'Freshworks', website: 'freshworks.com' },
   { name: 'Freyr Energy', ats: 'zoho', token: 'freyrenergy.zohorecruit.com/Careers', website: 'freyrenergy.com' },
   { name: 'FRND', ats: 'feed', token: 'FRND', website: 'frnd.app' },
+  { name: 'Fronius', ats: 'feed', token: 'Fronius India', website: 'fronius.com' },
   { name: 'Fujitsu', ats: 'careers-page', token: 'www.jobs.global.fujitsu.com/sitemap.xml', website: 'fujitsu.com', logo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Fujitsu-Logo.svg?width=500' },
   { name: 'Fynd', ats: 'keka', token: 'fynd', website: 'fynd.com' },
   { name: 'FynTune', ats: 'feed', token: 'FynTune Solution Private Limited', website: 'fyntune.com' },
@@ -402,6 +406,7 @@ export const employers: Employer[] = [
   { name: 'GreyOrange', ats: 'feed', token: 'GreyOrange', website: 'greyorange.com' },
   { name: 'Gridverse', ats: 'zoho', token: 'gridverse.zohorecruit.in/Careers', website: 'gridverse.io' },
   { name: 'Groww', ats: 'greenhouse', token: 'groww', website: 'groww.in' },
+  { name: 'Grundfos', ats: 'feed', token: 'GRUNDFOS', website: 'grundfos.com' },
   { name: 'Gruve', ats: 'feed', token: 'Gruve', website: 'gruve.ai' },
   { name: 'GSK', ats: 'phenom', token: 'jobs.gsk.com/gb/en', website: 'gsk.com' },
   { name: 'GSSTech Group', ats: 'workable', token: 'GSSTech Group', website: 'gsstechgroup.com' },
@@ -443,6 +448,7 @@ export const employers: Employer[] = [
   { name: 'ID Tech Solutions', ats: 'zoho', token: 'idsolutionsindia.zohorecruit.in/Careers', website: 'idsolutionsindia.com' },
   { name: 'ideaForge', ats: 'feed', token: 'ideaForge', website: 'ideaforgetech.com' },
   { name: 'IDFC FIRST Bank', ats: 'phenom', token: 'careers.idfcfirst.bank.in/in/en', website: 'idfcfirst.bank.in' },
+  { name: 'IDfy', ats: 'feed', token: 'IDfy', website: 'idfy.com' },
   { name: 'IFTAS', ats: 'feed', token: 'IFTAS - Indian Financial Technology & Allied Services', website: 'iftas.in' },
   { name: 'Igloo', ats: 'workable', token: 'Igloo', website: 'iglooinsure.com' },
   { name: 'Ignatiuz', ats: 'zoho', token: 'ignatiuz.zohorecruit.in/Careers', website: 'ignatiuz.com' },
@@ -468,6 +474,7 @@ export const employers: Employer[] = [
   { name: 'ITC Infotech', ats: 'feed', token: 'ITC Infotech', website: 'itcinfotech.com' },
   { name: 'Ivanti', ats: 'greenhouse', token: 'a3c41b8b71eff8c4', website: 'ivanti.com' },
   { name: 'J.S. Held', ats: 'smartrecruiters', token: 'JSHeldLLC', website: 'jsheld.com' },
+  { name: 'Jabil', ats: 'feed', token: 'Jabil', website: 'jabil.com' },
   { name: 'JAGGAER', ats: 'feed', token: 'JAGGAER', website: 'jaggaer.com' },
   { name: 'Jansoft Global', ats: 'zoho', token: 'jansoftglobal.zohorecruit.in/Careers', website: 'jansoftglobal.com' },
   { name: 'Jefferies', ats: 'oracle', token: 'hdid.fa.us2.oraclecloud.com/CX_1', website: 'jefferies.com' },
@@ -655,6 +662,7 @@ export const employers: Employer[] = [
   { name: 'Oxford Dynamics', ats: 'workable', token: 'Oxford Dynamics', website: 'oxforddynamics.com' },
   { name: 'Ozonetel', ats: 'feed', token: 'Ozonetel \\| oneCXi', website: 'ozonetel.com' },
   { name: 'PACCAR', ats: 'feed', token: 'PACCAR', website: 'paccar.com' },
+  { name: 'Palo Alto Networks', ats: 'feed', token: 'Palo Alto Networks', website: 'paloaltonetworks.com' },
   { name: 'Paramount', ats: 'keka', token: 'paramountassure', website: 'paramountassure.com' },
   { name: 'Parexel', ats: 'careers-page', token: 'jobs.parexel.com/sitemap.xml', website: 'parexel.com' },
   { name: 'Park Place Technologies', ats: 'feed', token: 'Park Place Technologies', website: 'parkplacetechnologies.com' },
@@ -923,6 +931,7 @@ export const employers: Employer[] = [
   { name: 'Vecmocon', ats: 'keka', token: 'vecmocon', website: 'vecmocon.com' },
   { name: 'Veeva Systems', ats: 'lever', token: 'veeva', website: 'veeva.com' },
   { name: 'Vegapay', ats: 'keka', token: 'vegapay', website: 'vegapay.tech' },
+  { name: 'Vena Group', ats: 'feed', token: 'Vena Group', website: 'venaenergy.com' },
   { name: 'Veradigm', ats: 'feed', token: 'Veradigm®', website: 'veradigm.com' },
   { name: 'Verizon', ats: 'feed', token: 'Verizon', website: 'verizon.com' },
   { name: 'Vertiv', ats: 'oracle', token: 'egup.fa.us2.oraclecloud.com/CX', website: 'vertiv.com' },

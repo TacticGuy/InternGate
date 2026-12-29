@@ -9,6 +9,7 @@ import { connectors } from './connectors/index.ts';
 import { feedFile, newInFeed } from './connectors/feed.ts';
 import { employers } from './employers.ts';
 import { explainer, explanationsIn, readExplanations, writeExplanations } from './explanations.ts';
+import { fillGaps } from './fill.ts';
 import { judge, rejectListing } from './filter.ts';
 import { tooManyFailed, warn } from './alarm.ts';
 import { BOARDS, keepLastGood, KEEP_FAILED_DAYS, OUT, readBoards, readDetails, toSiteData, writeSiteData, type BoardResult } from './site.ts';
@@ -47,6 +48,15 @@ async function fetchBoards(): Promise<BoardResult[]> {
   );
   await mkdir(OUT, { recursive: true });
   const boards = [...unchanged, ...keepLastGood(results.flat(), previous, previousAt, now)];
+  if (!options.ats || options.ats === 'feed') {
+    const jobFile = await feedFile().catch(() => undefined);
+    const oldest = now.getTime() - KEEP_FAILED_DAYS * 24 * 60 * 60 * 1000;
+    boards.push(
+      ...(jobFile
+        ? fillGaps(jobFile, new URL(process.env.JOB_FEED_URL!).hostname, boards, now.toISOString())
+        : previous.filter((b) => b.filled && Date.parse(b.fetchedAt!) >= oldest)),
+    );
+  }
   await writeFile(BOARDS, JSON.stringify(boards));
   return boards;
 }
@@ -56,7 +66,7 @@ const boards = options.cached ? await readBoards() : await fetchBoards();
 const reasons: Record<string, number> = {};
 const kept = boards.flatMap((board) =>
   board.jobs.flatMap((job) => {
-    const verdict = judge(job);
+    const verdict = judge(job, undefined, board.ats === 'feed');
     if (!verdict.keep) {
       reasons[verdict.reason] = (reasons[verdict.reason] ?? 0) + 1;
       return [];
@@ -76,13 +86,14 @@ await writeSiteData(site);
 const internships = kept.filter((j) => j.employmentType === 'internship').length;
 const unstated = kept.filter((j) => j.employmentType === 'fulltime' && j.minYears === null).length;
 const failed = boards.filter((b) => b.error);
+const filled = new Set(boards.filter((b) => b.filled).flatMap((b) => b.jobs.map((j) => j.applyUrl)));
 
 console.table(
   Object.entries(Object.groupBy(kept, (j) => j.company))
     .map(([company, jobs]) => ({ company, kept: jobs!.length }))
     .sort((a, b) => b.kept - a.kept),
 );
-console.log(`Boards read: ${boards.length - failed.length} of ${boards.length}`);
+console.log(`Boards read: ${boards.filter((b) => !b.filled && !b.error).length} of ${boards.filter((b) => !b.filled).length}`);
 console.log(`Postings read: ${boards.reduce((n, b) => n + b.jobs.length, 0)}`);
 console.log(`Unreadable postings: ${boards.reduce((n, b) => n + b.unreadable, 0)}`);
 console.log('Rejected:', reasons);
@@ -91,6 +102,7 @@ console.log(`  Internships: ${internships}`);
 console.log(`  Full-time, under 3 years stated: ${kept.length - internships - unstated}`);
 console.log(`  Full-time, experience not stated: ${unstated}`);
 console.log(`Given to the site: ${site.listings.length}, after merging repeated postings`);
+console.log(`  From the job file, missing on the employers' own boards: ${site.listings.filter((l) => filled.has(l.url)).length}`);
 console.log(`  With another site's explanation until ours is ready: ${site.listings.filter((l) => l.borrowed).length}`);
 console.log(`  With no explanation: ${site.listings.filter((l) => !l.details).length}`);
 const unknown = jobFile ? await newInFeed(employers) : [];

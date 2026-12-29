@@ -131,15 +131,29 @@ export function rejectListing({ title, locations, countryCode }: Listing): Rejec
   return null;
 }
 
-export function judge(job: RawJob, now = Date.now()): Verdict {
+/** The job file lists only technical roles, so there a title such as "IT Associate" is enough. These still are not. */
+const NOT_TECHNICAL =
+  /\b(marketing|seo|search engine|recruit(er|ing|ment)|hiring|talent pipeline|pharm|(visual|industrial|graphic|product) design|artist|customer service|corporate planning|facility|^test\d*$)\b/i;
+
+/** The fewest years the job file states for a role, or null. */
+export const statedYears = (job: RawJob) => requiredYears(/^Experience: .*/.exec(job.description)?.[0] ?? '');
+
+/**
+ * `fromFile` is for roles from the job file (connectors/feed.ts), which has already sorted out the technical ones. The
+ * years it states for a role count before those in its list of requirements.
+ */
+export function judge(job: RawJob, now = Date.now(), fromFile = false): Verdict {
   const reason = rejectListing(job);
-  if (reason) return { keep: false, reason };
+  const trusted = fromFile && !NOT_TECHNICAL.test(job.title);
+  if (reason && !(trusted && reason === 'not-engineering')) return { keep: false, reason };
+  if (trusted && SENIOR.test(cleanTitle(job.title))) return { keep: false, reason: 'too-senior' };
   if (job.postedAt && now - Date.parse(job.postedAt) > MAX_AGE_DAYS * DAY) return { keep: false, reason: 'too-old' };
 
   const title = cleanTitle(job.title);
-  if (isOpenStudentTitle(title) && !ENGINEERING_STUDENT.test(job.description)) return { keep: false, reason: 'not-engineering' };
+  if (!trusted && isOpenStudentTitle(title) && !ENGINEERING_STUDENT.test(job.description)) return { keep: false, reason: 'not-engineering' };
 
-  const minYears = requiredYears(`${title}\n${job.description}`);
+  const stated = fromFile ? statedYears(job) : null;
+  const minYears = stated ?? requiredYears(`${title}\n${job.description}`);
   if (INTERN.test(title) || INTERN.test(job.commitment ?? '')) {
     return { keep: true, employmentType: 'internship', minYears };
   }

@@ -129,15 +129,22 @@ jobs:
       - name: Check the site before publishing
         id: check
         run: npm run check-site
+      # Not hashFiles(): it searches every folder of the project, and once ran out of time and stopped the update.
+      - name: See what there is to save
+        id: made
+        if: always()
+        run: |
+          [ ! -f apps/pipeline/out/boards.json ] || echo "boards=true" >> "$GITHUB_OUTPUT"
+          [ ! -f apps/pipeline/out/details.json ] || echo "details=true" >> "$GITHUB_OUTPUT"
       - name: Save this run's data
-        if: always() && hashFiles('apps/pipeline/out/boards.json') != ''
+        if: always() && steps.made.outputs.boards == 'true'
         uses: actions/cache/save@v4
         with:
           path: apps/pipeline/out
           key: pipeline-out-${{ github.run_id }}
       # Kept longer than the data above, to refresh the "readings" release from. It holds what the site already shows.
       - name: Keep a copy of the readings
-        if: always() && hashFiles('apps/pipeline/out/details.json') != ''
+        if: always() && steps.made.outputs.details == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: readings

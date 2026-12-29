@@ -123,3 +123,13 @@ test.each([
 test('counts a graduate trainee as full-time', () => {
   expect(judge(job({ title: 'Graduate Engineer Trainee' }))).toMatchObject({ employmentType: 'fulltime' });
 });
+
+test.each([
+  ['IT Associate', '', true],
+  ['Engineer - Payments', 'Experience: 1+ years\n5+ years: of building software', true],
+  ['Software Engineer', 'Experience: 4+ years', false],
+  ['Digital Marketing Intern', '', false],
+  ['Lead Analyst', '', false],
+])('a role from the job file, %s, is trusted to be technical but not to be junior', (title, description, keep) => {
+  expect(judge(job({ title, description }), undefined, true).keep).toBe(keep);
+});
