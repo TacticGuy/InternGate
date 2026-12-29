@@ -5,6 +5,7 @@
 //   npm run survey -- --ats workday  fetch one ATS again and keep the last fetch of the others
 import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { dropClosed } from './closed.ts';
 import { connectors } from './connectors/index.ts';
 import { feedFile, newInFeed } from './connectors/feed.ts';
 import { employers } from './employers.ts';
@@ -47,7 +48,7 @@ async function fetchBoards(): Promise<BoardResult[]> {
     }),
   );
   await mkdir(OUT, { recursive: true });
-  const boards = [...unchanged, ...keepLastGood(results.flat(), previous, previousAt, now)];
+  let boards = [...unchanged, ...keepLastGood(results.flat(), previous, previousAt, now)];
   if (!options.ats || options.ats === 'feed') {
     const jobFile = await feedFile().catch(() => undefined);
     const oldest = now.getTime() - KEEP_FAILED_DAYS * 24 * 60 * 60 * 1000;
@@ -56,6 +57,7 @@ async function fetchBoards(): Promise<BoardResult[]> {
         ? fillGaps(jobFile, new URL(process.env.JOB_FEED_URL!).hostname, boards, now.toISOString())
         : previous.filter((b) => b.filled && Date.parse(b.fetchedAt!) >= oldest)),
     );
+    boards = await dropClosed(boards);
   }
   await writeFile(BOARDS, JSON.stringify(boards));
   return boards;

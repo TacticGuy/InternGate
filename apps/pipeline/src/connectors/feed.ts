@@ -42,14 +42,29 @@ export const feed: Connector = async (token) => {
   return parseFeed(await download, token, new URL(address).hostname);
 };
 
-export function parseFeed(data: unknown, token: string, feedHost: string) {
+/**
+ * Whether a site can be asked if a posting is still open (closed.ts). LinkedIn does not let programs read its postings,
+ * and Workday allows too few requests.
+ */
+export const canAsk = (url: string) => !/(^|\.)(linkedin|myworkdayjobs)\.com$/i.test(new URL(url).hostname);
+/** Where it cannot, a posting with no sign of life for this long is left out. */
+const SILENT_DAYS = 14;
+const DAY = 24 * 60 * 60 * 1000;
+
+/** When the file last saw a posting open, posted or posted again. */
+const lastSign = (item: Record<string, unknown>) =>
+  Math.max(...['postedAt', 'repostedAt', 'reopenedAt', 'lastSeenAt', 'checkedAt'].map((key) => Number(item[key]) || 0));
+
+export function parseFeed(data: unknown, token: string, feedHost: string, now = Date.now()) {
   const names = namesIn(token);
   const own = file.parse(data).jobs.flatMap((item) => {
-    const { company, applyUrl, url } = (item ?? {}) as Record<string, unknown>;
-    if (!names.includes(company as string)) return [];
+    const facts = (item ?? {}) as Record<string, unknown>;
+    const { company, applyUrl, url, status } = facts;
+    if (!names.includes(company as string) || status === 'possibly_closed') return [];
     const links = [applyUrl, url];
     const link = links.map((address) => employerLink(address, feedHost)).find(Boolean) ?? links.map(linkedIn).find(Boolean);
-    return link ? [{ item, link }] : [];
+    const recent = lastSign(facts) === 0 || now - lastSign(facts) <= SILENT_DAYS * DAY;
+    return link && (recent || canAsk(link)) ? [{ item, link }] : [];
   });
 
   return readPostings(own, (entry) => {

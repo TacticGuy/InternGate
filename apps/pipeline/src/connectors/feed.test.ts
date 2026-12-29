@@ -18,7 +18,7 @@ const listed = {
   postedAt: Date.parse('2026-12-01T00:00:00Z'),
   url: 'https://jobs.acme.com/?jobId=QE05',
 };
-const parse = (...jobs: unknown[]) => parseFeed({ jobs }, 'Acme', 'feed.example');
+const parse = (...jobs: unknown[]) => parseFeed({ jobs }, 'Acme', 'feed.example', Date.parse('2026-12-10T00:00:00Z'));
 
 test("takes one employer's facts, and none of the other site's writing", () => {
   const { jobs } = parse(listed, { ...listed, company: 'Other' });
@@ -52,6 +52,16 @@ test("links to LinkedIn only when there is no link to the employer", () => {
   expect(link({ applyUrl: 'https://tnl2.jometer.com/v2/job?jz=1', url: 'https://in.linkedin.com/jobs/view/qa-intern-at-acme-1?trk=x' })).toEqual([board]);
   expect(link({ applyUrl: 'https://acme.wd5.myworkdayjobs.com/Careers?q=R1', url: board })).toEqual([board]);
   expect(link({ applyUrl: board })).toEqual([listed.url]);
+});
+
+test('leaves out roles that are probably closed', () => {
+  const url = 'https://www.linkedin.com/jobs/view/1/';
+  const old = Date.parse('2026-11-20T00:00:00Z');
+  expect(link({ url, postedAt: old })).toEqual([]);
+  expect(link({ url, postedAt: old, checkedAt: Date.parse('2026-12-05T00:00:00Z') })).toEqual([url]);
+  // The employer's own site can be asked instead (closed.ts).
+  expect(link({ postedAt: old })).toEqual([listed.url]);
+  expect(link({ status: 'possibly_closed' })).toEqual([]);
 });
 
 test('skips roles that lead to neither', () => {

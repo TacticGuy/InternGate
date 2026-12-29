@@ -32,7 +32,8 @@ export function resetPlatforms() {
   refusedBy.clear();
 }
 
-function platformOf(url: string) {
+/** The servers an address belongs to, which are asked one thing at a time. */
+export function platformOf(url: string) {
   const { hostname } = new URL(url);
   // Oracle runs separate servers for each employer.
   return hostname.endsWith('.oraclecloud.com') ? hostname : hostname.split('.').slice(-2).join('.');
@@ -72,8 +73,11 @@ export async function getBytes(url: string, accept: string, maxBytes = 2_000_000
   return bytes;
 }
 
+/** How long to wait for an answer, and how often to ask. */
+type Patience = { timeoutMs?: number; attempts?: number };
+
 /** `json` is sent as the body of a POST. Without it this is a GET. */
-async function get(url: string, accept: string, json?: unknown): Promise<Response> {
+async function get(url: string, accept: string, json?: unknown, { timeoutMs = 60_000, attempts = ATTEMPTS }: Patience = {}): Promise<Response> {
   const platform = platformOf(url);
   for (let attempt = 1; ; attempt++) {
     await waitForTurn(platform);
@@ -83,7 +87,7 @@ async function get(url: string, accept: string, json?: unknown): Promise<Respons
       const res = await fetch(url, {
         headers: { 'user-agent': USER_AGENT, accept, ...(json !== undefined && { 'content-type': 'application/json' }) },
         ...(json !== undefined && { method: 'POST', body: JSON.stringify(json) }),
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (res.ok) return res;
       await res.body?.cancel();
@@ -92,7 +96,7 @@ async function get(url: string, accept: string, json?: unknown): Promise<Respons
 
       const retryAfterMs = Number(retryAfter) * 1000;
       if (res.status === 429) {
-        if (!(retryAfterMs > 0 && retryAfterMs <= MAX_WAIT_MS) || attempt === ATTEMPTS) {
+        if (!(retryAfterMs > 0 && retryAfterMs <= MAX_WAIT_MS) || attempt === attempts) {
           refusedBy.add(platform);
           throw failure;
         }
@@ -104,13 +108,19 @@ async function get(url: string, accept: string, json?: unknown): Promise<Respons
       if (error === failure) throw error;
       failure = error;
     }
-    if (attempt === ATTEMPTS) throw failure;
+    if (attempt === attempts) throw failure;
     await sleep(wait);
   }
 }
 
-export async function getJson(url: string): Promise<unknown> {
-  return JSON.parse(await getText(url, 'application/json'));
+export async function getJson(url: string, patience?: Patience): Promise<unknown> {
+  return JSON.parse(await (await get(url, 'application/json', undefined, patience)).text());
+}
+
+/** GETs a web page, with the address it was sent on to. */
+export async function getPage(url: string, patience?: Patience): Promise<{ url: string; text: string }> {
+  const res = await get(url, 'text/html', undefined, patience);
+  return { url: res.url, text: await res.text() };
 }
 
 /** For searches that are asked with a POST. It is retried as a GET is, so use it only to read. */
